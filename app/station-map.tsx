@@ -106,7 +106,7 @@ function Markers({rows,selected,onPick,layer}:{rows:Station[],selected:Station,o
  onKeyDown={e=>{if(e.target!==e.currentTarget)return;const d:Record<string,number[]>={ArrowLeft:[50,0],ArrowRight:[-50,0],ArrowUp:[0,50],ArrowDown:[0,-50],'+':[0,0,1.3],'-':[0,0,.77]};if(d[e.key]){e.preventDefault();const [x,y,f]=d[e.key];move(x,y,f)}if(e.key==='Home')clear()}}
  onPointerDown={e=>{if((e.target as HTMLElement).closest('button,a')||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);fingers.current.set(e.pointerId,[e.clientX,e.clientY])}}
  onPointerMove={drag} onLostPointerCapture={e=>fingers.current.delete(e.pointerId)} onPointerCancel={e=>fingers.current.delete(e.pointerId)} onPointerUp={e=>fingers.current.delete(e.pointerId)}>
- <img draggable={false} src="/macao-map.webp" alt="" className="baseMap" style={{width:3*k,height:k*1.9,left:w/2+ox-k*1.5,top:h/2+oy-k*.95}}/>
+ <img draggable={false} src="./macao-map.webp" alt="" className="baseMap" style={{width:3*k,height:k*1.9,left:w/2+ox-k*1.5,top:h/2+oy-k*.95}}/>
  {places.map(([name,lon,lat])=>{const [x,y]=xy(lon,lat);if(x<35||x>w-35||y<18||y>h-15||buttons.some(p=>Math.abs(p.yy-y)<24&&Math.abs(p.end+(p.left?-1:1)*(small?23:60)-x)<(small?51:91)))return null;return <span key={name} aria-hidden="true" className="mapPlace" style={{left:x,top:y}}>{name}</span>})}
  <svg width="100%" height="100%" className="leader" aria-hidden="true">{buttons.map(({s,x,y,yy,end,color})=><g key={s.code}>
  <path d={'M'+x+' '+y+' L'+end+' '+yy} stroke="#ffffff" strokeWidth="3.3"/><path d={'M'+x+' '+y+' L'+end+' '+yy} stroke={color} strokeWidth="1.5"/>
@@ -175,11 +175,12 @@ export function StationMap({rows,selected,onPick,onOpen,time}:{rows:Station[],se
   let alive=true
   async function get(){
    try{
-    const response=await fetch('/api/history',{signal:AbortSignal.timeout(17500)})
+    const response=await fetch(process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'?'./data/history.json?t='+Math.floor(Date.now()/300000):'/api/history',{cache:'no-store',signal:AbortSignal.timeout(17500)})
     if(!response.ok)throw Error()
     const result=await response.json() as History
     if(alive)setHistory(result)
    }catch{
+    if(process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'){if(alive)setHistory(old=>old??{});return}
     try{const r=await fetch(seriesURL.replace('cdn.','www.'),{signal:AbortSignal.timeout(19000)});const d=series(await r.json());if(alive)setHistory(d)}
     catch{if(alive)setHistory({})}
    }

@@ -9,18 +9,21 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "collect": "node scripts/collect.mjs",
+    "pages": "node scripts/pages.mjs"
   },
   "dependencies": {
+    "lucide-react": "1.31.0",
     "next": "16.3.4",
     "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "lucide-react": "1.31.0"
+    "react-dom": "19.2.6"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3"
+    "@types/react-dom": "19.2.3",
+    "esbuild": "^0.28.2",
+    "typescript": "5.9.3"
   }
 }

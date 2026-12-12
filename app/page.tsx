@@ -9,12 +9,20 @@ import {epoch,local,regions,feeds,parseAll,parseHours,type Station,type Report,t
 import snapshot from '../lib/snapshot.json'
 const sections=['天氣總覽','分區觀測','七日預報','天氣警告']
 const hashes=['overview','stations','forecast','warnings']
+const pages=process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'
 const source='https://www.dsmg.gov.mo/'
 const stored=(key:string)=>{try{return localStorage.getItem('mw:'+key)}catch{return null}}
 const save=(key:string,value:string)=>{try{localStorage.setItem('mw:'+key,value)}catch{}}
 function load(key:'all'):Promise<Report>
 function load(key:'hours'):Promise<Hourly>
 async function load(key:keyof typeof feeds):Promise<any>{
+ if(pages){
+  const res=await fetch('./data/'+key+'.json?t='+Math.floor(Date.now()/300000),{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  if(!res.ok)throw Error('GitHub data unavailable')
+  const data=await res.json()
+  if(!data?.[key==='all'?'stations':'hours']?.length)throw Error('Invalid data')
+  return data
+ }
  const read=async(direct:boolean)=>{
   const response=await fetch(direct?feeds[key]:'/api/weather?type='+key,{cache:'no-store',signal:AbortSignal.timeout(direct?9500:10000)})
   if(!response.ok)throw Error('No response')
@@ -68,7 +76,7 @@ function Stations({report,select,initial}:{report:Report,select:(code:string)=>v
  <p className="note">點選站名可在地圖查看測站詳情。累積雨量由當日零時起計，氣壓為海平面氣壓。「—」表示該站沒有提供數據。</p></section></div>
 }
 function Alerts({report,ok,checked}:{report:Report,ok:boolean,checked:string}){
- return <section className="panel alerts"><div className="sectionHead"><h2><Bell/>天氣警告</h2>{ok&&<span className="date">{checked} 查詢</span>}</div>
+ return <section className="panel alerts"><div className="sectionHead"><h2><Bell/>天氣警告</h2>{ok&&<span className="date">{pages?report.time+' 觀測':checked+' 查詢'}</span>}</div>
  {report.alerts.map(a=><div key={a.label} className={'alert '+(ok&&a.active?'warn':'')}><div><strong>{a.label}</strong>{!ok||!a.known?<span>未能確認</span>:a.active?<span><TriangleAlert/>生效中</span>:<span><ShieldCheck/>未生效</span>}</div>{ok&&a.active&&<p>{a.desc} {a.issued}</p>}</div>)}
  <p className="note">此頁涵蓋以上五類警告。所有警告及最新防災資訊請以<a href={source} target="_blank" rel="noreferrer">氣象局官方公布</a>為準。</p></section>
 }
@@ -80,11 +88,11 @@ export default function Home(){
  async function refresh(manual=false){
  if(lock.current)return
  lock.current=true;loading(true);last.current=Date.now();say('')
- const a=load('all').then((r:Report)=>{setReport(r);stamp(Date.now());save('all',JSON.stringify(r));return true}).catch(()=>{stamp(0);return false})
- const h=load('hours').then((r:Hourly)=>{setHours(r);hoursStatus(true);save('hours',JSON.stringify(r));return true}).catch(()=>{hoursStatus(false);return false})
+ const a=load('all').then((r:Report)=>{setReport(r);stamp(Date.now());save('all',JSON.stringify(r));return Date.now()-epoch(r.time)<2100000}).catch(()=>{stamp(0);return false})
+ const h=load('hours').then((r:Hourly)=>{const fresh=Date.now()-epoch(r.issued)<28800000;setHours(r);hoursStatus(fresh);save('hours',JSON.stringify(r));return fresh}).catch(()=>{hoursStatus(false);return false})
  const [ok,fine]=await Promise.all([a,h])
  clock(Date.now());loading(false);attempt(true);lock.current=false
- if(manual){say(ok?(fine?'已重新查詢氣象局資料':'已更新觀測，逐小時預報暫未更新'):'暫時無法更新觀測資料');setTimeout(()=>say(''),3500)}
+ if(manual){say(ok?(fine?(pages?'已讀取 GitHub 上的最新資料':'已重新查詢氣象局資料'):'已更新觀測，逐小時預報暫未更新'):'暫時無法更新觀測資料');setTimeout(()=>say(''),3500)}
  }
  useEffect(()=>{
  const hash=()=>{setTab(Math.max(0,hashes.indexOf(location.hash.slice(1))));window.scrollTo(0,0)}
@@ -103,16 +111,16 @@ export default function Home(){
  },[])
  const selected=report.stations.find(x=>x.code===code&&x.temp!==null)??report.stations.find(x=>x.temp!=null)!
  function choose(c:string){station(c);save('station',c);if(tab!==0)location.hash='overview'}
- const ok=!!success&&now-success<600000&&now-epoch(report.time)<2100000
+ const ok=!!success&&now>=epoch(report.time)-60000&&now-success<600000&&now-epoch(report.time)<2100000
  const active=ok?report.alerts.filter(a=>a.active):[]
  const today=local(now).slice(0,10)
  const description=report.descDate===today?report.description:report.days.find(d=>d.date===today)?.desc
  return <div className={'shell'+(dark?' dark':'')}>
  <header><div className="wrap head">
- <a className="brand" href="#overview"><img src="/favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
+ <a className="brand" href="#overview"><img src="./favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
  <nav>{sections.map((name,i)=><a key={name} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{name}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
  <div className="controls">
- <span className={'state '+(ok?'fresh':'')} role="status">{ok?report.time.slice(11)+' 更新':!attempted?'同步中':'暫存資料'}</span>
+ <span className={'state '+(ok?'fresh':'')} role="status">{ok?report.time.slice(11)+' 觀測':!attempted?'同步中':'暫存資料'}</span>
  <button title="重新整理" aria-label="重新整理" disabled={busy} onClick={()=>refresh(true)}><RefreshCw size={18} className={busy?'spin':''}/></button>
  <button title={dark?'切換淺色模式':'切換深色模式'} aria-label="切換深色模式" aria-pressed={dark} onClick={()=>{theme(!dark);save('theme',dark?'light':'dark')}}>{dark?<Sun/>:<Moon/>}</button></div>
  </div></header>
@@ -130,6 +138,6 @@ export default function Home(){
  {tab===2&&<div className="forecastPage"><Week full report={report} today={today}/><Chart now={now} data={hourly} failed={!hoursOK}/></div>}
  {tab===3&&<Alerts report={report} ok={ok} checked={local(success)}/>}
  </main>
- <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span><span>天氣圖示及預報適用於全澳　·　澳門時間 UTC+8　·　每 5 分鐘自動查詢</span></footer>
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span><span>天氣圖示及預報適用於全澳　·　澳門時間 UTC+8　·　{pages?<a href="https://github.com/littlemango0146/macau-weather/tree/main/public/data" target="_blank" rel="noreferrer">GitHub 資料 · 每 5 分鐘檢查更新</a>:'每 5 分鐘自動查詢'}</span></footer>
  {toast&&<div role="status" className="toast">{toast}</div>}</div>
 }

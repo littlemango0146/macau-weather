@@ -2,6 +2,30 @@
 
 以繁體中文查看澳門地球物理氣象局的公開觀測和預報。網頁同時支援桌面、手機及深色模式。
 
+[開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [更新記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
+
+## GitHub Pages 及資料存檔
+
+GitHub Actions 每小時的第 3、13、23、33、43、53 分鐘排程抓取氣象局資料，也能以 Run workflow 手動執行。實際執行時間可能受 GitHub 排隊和上游發布時間影響。網頁每 5 分鐘檢查 GitHub Pages 的同源 JSON，不需要個人伺服器或 API 金鑰。觀測超過 35 分鐘會顯示暫存提示，並停止判定警告狀態。請以氣象局最新公布為準。
+
+| 檔案 | 內容 |
+| --- | --- |
+| [all.json](public/data/all.json) | 分區觀測、七日預報、天氣概況及警告 |
+| [hours.json](public/data/hours.json) | 逐小時預報 |
+| [history.json](public/data/history.json) | 各站最近 24 小時曲線 |
+| [archive](archive/) | 按澳門日期存放每次取得的新觀測和警告，每行一筆 JSON，按觀測時間去重 |
+
+三個資料檔的版本均由 Git 保存。當氣象局暫時無法連線或回傳不完整資料，抓取程式會嘗試備援來源並保留上一次有效記錄。排程未執行期間可能出現空檔。公開的資料和程式均可在本儲存庫查看。
+
+使用 Node.js 24、curl 和 npm 執行以下命令即可在本機重現 Pages 版本。
+
+```sh
+npm ci
+npm run collect
+npm run pages
+python3 -m http.server 8000 --directory dist
+```
+
 ## 功能
 
 - **天氣總覽**　選擇測站，查閱氣溫、相對濕度、露點、風向、風速、氣壓和雨量。
@@ -20,7 +44,7 @@ npm run dev
 
 開啟 [本機首頁](http://localhost:3000) 或 [分區觀測地圖](http://localhost:3000/#stations)。
 
-## 建置和部署
+## 獨立 Next.js 伺服器版本
 
 ```sh
 npm run typecheck
@@ -28,7 +52,7 @@ npm run build
 npm start
 ```
 
-專案以 Next.js App Router 執行，無需 API 金鑰。部署時請使用支援 Next.js 伺服器的環境。GitHub Pages 只提供靜態檔案，無法直接執行 `/api/weather` 與 `/api/history`。
+此模式可在本機向氣象局查詢。線上 GitHub Pages 版本使用上方的靜態建置及資料更新流程。
 
 ## 更新方式和資料來源
 
