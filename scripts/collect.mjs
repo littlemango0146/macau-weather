@@ -1,7 +1,7 @@
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {mkdir,readFile,writeFile,rename,appendFile} from 'node:fs/promises'
-import {feeds,parseAll,parseHours,fromDSMG,hoursDSMG,epoch,local} from '../lib/weather.ts'
+import {feeds,parseAll,parseHours,fromDSMG,hoursDSMG,epoch,local,combineReports,bulletinTime} from '../lib/weather.ts'
 import {cdn,series} from '../lib/history.ts'
 
 const run=promisify(execFile)
@@ -29,6 +29,16 @@ function valid(key,d){
  if(key==='hours')return d.hours.length>=24 && d.hours.some(h=>h.temp!=null)
  return Object.keys(d).length>=17 && d.TG?.temp?.length>10
 }
+// The real-time station feed often leads the comprehensive report by one cycle.
+async function latestStations(){
+ for(const base of origins){
+  try{
+   const d=fromDSMG({},await get(base+'realTimeWeather.json'))
+   if(new Set(d.stations.map(s=>s.code)).size>=17 && epoch(d.time)<=Date.now()+60000)return d
+  }catch(e){console.warn('Station feed:',e.message.slice(0,160))}
+ }
+}
+const live=latestStations()
 async function collect(key){
  const path=root+key+'.json'
  const previous=JSON.parse(await read(path)||'null')
@@ -40,11 +50,22 @@ async function collect(key){
    const time=epoch(stamp[key](candidate))
    if(!valid(key,candidate)||!Number.isFinite(time)||time>now+3600000)throw Error('Incomplete or invalid data')
    console.log(key,index,stamp[key](candidate))
-   if(time>ts||(time===ts&&index===0)){best=candidate;ts=time}
-   if(time>=ts && now-time<maxAge)break
+   if(key==='all' && best && index===0){
+    best=combineReports(best,candidate)
+    ts=epoch(best.time)
+   }else if(time>ts||(time===ts&&index===0)){best=candidate;ts=time}
+   if(now-time<maxAge)break
   }catch(e){console.warn(key,index,e.message.slice(0,240))}
  }
  if(!best)throw Error('No valid data for '+key)
+ if(key==='all'){
+  const obs=await live
+  if(obs&&obs.time>best.time){
+   best=combineReports(best,obs,true)
+   ts=epoch(best.time)
+  }
+  console.log('Selected station time',best.time,'bulletin',bulletinTime(best))
+ }
  if(now-ts>maxAge)console.warn('::warning::'+key+' delayed since '+stamp[key](best))
  if(best!==previous){
   await writeFile(path+'.tmp',JSON.stringify(best)+'\n')
@@ -53,7 +74,7 @@ async function collect(key){
  if(key==='all'){
   const file='archive/'+best.time.slice(0,10)+'.jsonl'
   const prev=(await read(file)).trim().split('\n').at(-1)
-  if(!prev||JSON.parse(prev).time<best.time)await appendFile(file,JSON.stringify({time:best.time,stations:best.stations,alerts:best.alerts})+'\n')
+  if(!prev||JSON.parse(prev).time<best.time)await appendFile(file,JSON.stringify({time:best.time,stations:best.stations,bulletinTime:bulletinTime(best),alerts:best.alerts})+'\n')
  }
 }
 const results=await Promise.allSettled(Object.keys(sources).map(collect))

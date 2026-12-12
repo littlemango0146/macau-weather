@@ -62,3 +62,15 @@ export function hoursDSMG(raw:any):Hourly{
  const data=raw.fortyEightForecast
  return {issued:data.updatedAt,hours:data.hours.map((h:any)=>({time:h.day.slice(0,16),temp:num(h.temperature),wind:num(h.windspd),rh:num(h.humidity),icon:h.weatherStatus||''}))}
 }
+
+// Station readings can be published before the full bulletin. Never re-date
+// warnings, or carry old sensor readings into a newer station observation.
+export type TimedReport = Report & {bulletinTime?:string}
+export const bulletinTime=(r:TimedReport)=>r.bulletinTime??r.time
+export function combineReports(a:TimedReport,b:TimedReport,stationsOnly=false):TimedReport{
+ const rich=(r:Report)=>r.stations.some(s=>s.dew!=null||s.localP!=null)
+ const preferB=b.time>a.time||(b.time===a.time&&(!rich(a)||rich(b)))
+ const obs=preferB?b:a
+ const bulletin=!stationsOnly&&bulletinTime(b)>=bulletinTime(a)?b:a
+ return {...bulletin,time:obs.time,stations:obs.stations,bulletinTime:bulletinTime(bulletin)}
+}

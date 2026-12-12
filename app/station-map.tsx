@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type CSSProperties,type PointerEvent} from 're
 import {MapPin,Plus,Minus,LocateFixed,Navigation,Wind,CloudRain,ChartSpline,RadioTower,ChevronDown,Maximize2,Minimize2} from 'lucide-react'
 import {epoch,type Station} from '../lib/weather'
 import {series,seriesURL,type History} from '../lib/history'
+import {githubData,readJSON} from '../lib/github-data'
 import coords from '../lib/stations.json'
 import {fmt} from './visuals'
 import './station-map.css'
@@ -166,19 +167,23 @@ function HistoryChart({s,metric,data}:{s:Station,metric:Key,data:History|null}){
  <div><span>{records[0][0].slice(11)}</span><span>{fmt(Math.min(...values))} – {fmt(max)} {unit}</span><span>{end.slice(11)}</span></div>
  </div>
 }
-export function StationMap({rows,selected,onPick,onOpen,time}:{rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
+export function StationMap({rows,selected,onPick,onOpen,time,direct}:{direct:boolean,rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
  const [metric,layer]=useState<Key>('wind'),[history,setHistory]=useState<History|null>(null)
  const s=selected
  const coords=geo[s.code]
  const [key,label,unit]=layers.find(x=>x[0]===metric)!
  useEffect(()=>{
   let alive=true
+  function show(result:History){
+   if(alive)setHistory(old=>(old?.TG?.temp?.at(-1)?.[0]??'')>(result?.TG?.temp?.at(-1)?.[0]??'')?old:result)
+  }
+  if(direct)readJSON(seriesURL.replace('cdn.','www.'),12000).then(series).then(show).catch(()=>{})
   async function get(){
    try{
-    const response=await fetch(process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'?'./data/history.json?t='+Math.floor(Date.now()/300000):'/api/history',{cache:'no-store',signal:AbortSignal.timeout(17500)})
-    if(!response.ok)throw Error()
-    const result=await response.json() as History
-    if(alive)setHistory(result)
+    const result:History=process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'
+     ?await githubData('history')
+     :await fetch('/api/history',{cache:'no-store',signal:AbortSignal.timeout(17500)}).then(r=>{if(!r.ok)throw Error();return r.json()})
+    show(result)
    }catch{
     if(process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'){if(alive)setHistory(old=>old??{});return}
     try{const r=await fetch(seriesURL.replace('cdn.','www.'),{signal:AbortSignal.timeout(19000)});const d=series(await r.json());if(alive)setHistory(d)}
@@ -187,7 +192,7 @@ export function StationMap({rows,selected,onPick,onOpen,time}:{rows:Station[],se
   }
   get()
   return()=>{alive=false}
- },[time])
+ },[time,direct])
  return <div className="stationGrid">
  <div className="panel mapCard">
  <div className="layerBar"><div>{layers.map(([k,t])=><button key={k} aria-pressed={metric===k} onClick={()=>layer(k)}>{t}</button>)}</div></div>
