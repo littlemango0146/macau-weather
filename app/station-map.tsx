@@ -1,0 +1,208 @@
+import {useEffect,useRef,useState,type CSSProperties,type PointerEvent} from 'react'
+import {MapPin,Plus,Minus,LocateFixed,Navigation,Wind,CloudRain,ChartSpline,RadioTower,ChevronDown,Maximize2,Minimize2} from 'lucide-react'
+import {epoch,type Station} from '../lib/weather'
+import {series,seriesURL,type History} from '../lib/history'
+import coords from '../lib/stations.json'
+import {fmt} from './visuals'
+import './station-map.css'
+
+const layers=[['wind','風速','km/h',[10,20,30,40]],['gust','陣風','km/h',[15,30,45,60]],['temp','氣溫','°C',[15,20,25,30]],['rh','濕度','%',[50,65,80,90]],['rain','小時雨量','mm',[0.1,5,15,30]],['total','累積雨量','mm',[0.1,10,30,60]],['pressure','氣壓','hPa',[995,1005,1015,1025]]] as const
+type Key=typeof layers[number][0]
+const palette=['#1378be','#078676','#a37000','#d25b21','#ad3e74']
+const blues=['#247b80','#258cc5','#1463cc','#5e52cb','#9239ab']
+const geo:Record<string,number[]>=coords
+const places:[string,number,number][]=[['珠海',113.484,22.201],['橫琴',113.484,22.134],['氹仔',113.557,22.154],['路氹',113.57,22.145],['路環',113.57,22.124],['澳門半島',113.545,22.19]]
+const leftSide=new Set(['DP','FM','MM','PG','PV','JA','PL','UM','DC'])
+const shortName:Record<string,string>={DP:'孫中山公園',PG:'嘉樂庇大橋'}
+const merc=(lat:number)=>Math.asinh(Math.tan(lat*Math.PI/180))
+function project(lon:number,lat:number){
+ return [(lon-113.555)*4096/360,(merc(22.166)-merc(lat))*2048/Math.PI]
+}
+function clamp(v:number,a:number,b:number){return Math.min(b,Math.max(a,v))}
+function Markers({rows,selected,onPick,layer}:{rows:Station[],selected:Station,onPick:(c:string)=>void,layer:typeof layers[number]}){
+ const [key,title,unit,limits]=layer
+ const colors=['rain','total','rh'].includes(key)?blues:palette
+ const ref=useRef<HTMLDivElement>(null)
+ const [size,resize]=useState([765,568]),[view,pan]=useState({x:0,y:0,z:1}),[wide,toggle]=useState(false)
+ const fingers=useRef(new Map<number,number[]>())
+ const [w,h]=size
+ const small=w<575
+ useEffect(()=>{
+  const obs=new ResizeObserver(([e])=>resize([e.contentRect.width,e.contentRect.height]))
+  obs.observe(ref.current!)
+  const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')toggle(false)}
+  window.addEventListener('keydown',esc)
+  return ()=>{obs.disconnect();window.removeEventListener('keydown',esc)}
+ },[])
+ useEffect(()=>{
+  if(!wide)return
+  const old=document.body.style.overflow
+  document.body.style.overflow='hidden'
+  return()=>{document.body.style.overflow=old}
+ },[wide])
+ const scale=Math.max(w/3,h/1.9,Math.min((h-(small?116:96))/1.21,(w-(small?80:210))/.62))
+ const k=scale*view.z
+ const offX=Math.max(0,(k*3-w)/2),offY=Math.max(0,(1.9*k-h)/2)
+ const ox=clamp(view.x,-offX,offX),oy=clamp(view.y,-offY,offY)
+ const xy=(lon:number,lat:number)=>{const [x,y]=project(lon,lat);return [w/2+ox+x*k,h/2+oy+y*k]}
+ function move(dx:number,dy:number,factor=1,px=0,py=0){
+  pan(v=>{
+   const z=clamp(v.z*factor,1,3.8),ratio=z/v.z
+   const mx=Math.max(0,(scale*z*3-w)/2),my=Math.max(0,(scale*z*1.9-h)/2)
+   return {z,x:clamp((v.x-px)*ratio+px+dx,-mx,mx),y:clamp((v.y-py)*ratio+py+dy,-my,my)}
+  })
+ }
+ function drag(e:PointerEvent<HTMLDivElement>){
+  const pts=fingers.current
+  const prev=pts.get(e.pointerId)
+  if(!prev)return
+  const x=e.clientX,y=e.clientY
+  const other=[...pts].find(([id])=>id!==e.pointerId)?.[1]
+  if(other){
+   const ratio=Math.hypot(x-other[0],y-other[1])/Math.max(1,Math.hypot(prev[0]-other[0],prev[1]-other[1]))
+   const box=e.currentTarget.getBoundingClientRect()
+   move((x-prev[0])/2,(y-prev[1])/2,ratio,(x+other[0]-w)/2-box.left,(y+other[1]-h)/2-box.top)
+  }else move(x-prev[0],y-prev[1])
+  pts.set(e.pointerId,[x,y])
+ }
+ const points=rows.filter(s=>geo[s.code]).map(s=>{
+  const [lon,lat]=geo[s.code],[x,y]=xy(lon,lat),v=s[key]
+  const color=v==null?'#768698':colors[limits.filter(n=>v>=n).length]
+  return {x,y,s,color,v,left:leftSide.has(s.code),yy:y}
+ }).filter(p=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h)
+ // Spread callouts in geographic order, leaving each station dot at its SMG location.
+ for(const left of [true,false]){
+  const list=points.filter(p=>p.left===left).sort((a,b)=>a.y-b.y)
+  const gap=small?34:38
+  let base=small?26:24
+  list.forEach((p,i)=>{
+   p.yy=Math.max(p.y,base);base=p.yy+gap
+   if(i&&p.yy>p.y){
+    let start=i
+    while(start>0&&p.yy-list[start-1].yy<=(i-start+1)*gap+.01)start--
+    const delta=list.slice(start,i+1).reduce((a,r)=>a+r.yy-r.y,0)/(i-start+1)
+    const adjust=Math.min(delta,list[start].yy-(start?list[start-1].yy+gap:24))
+    for(let n=start;n<=i;n++)list[n].yy-=adjust
+    base=p.yy+gap
+   }
+  })
+  let end=h-38
+  for(let n=list.length-1;n>=0;n--){list[n].yy=Math.min(list[n].yy,end);end=list[n].yy-gap}
+ }
+ const buttons=points.map(p=>{
+   const pad=small?(key==="pressure"?63:53):145
+   const edge=p.left?Math.min(p.x-22,w/2+ox-k*.34):Math.max(p.x+22,w/2+ox+k*.34)
+   const end=clamp(edge,p.left?pad:12,p.left?w-12:w-pad)
+   return {...p,end}
+ })
+ const clear=()=>pan({x:0,y:0,z:1})
+ useEffect(()=>{
+  if(!geo[selected.code])return
+  const [lon,lat]=geo[selected.code],[x,y]=xy(lon,lat)
+  if(x<22||x>w-22||y<25||y>h-30)clear()
+ },[selected.code])
+ return <div className={'mapShell'+(wide?' wideMap':'')}>
+ <div ref={ref} className="mapView" role="group" aria-label="澳門氣象站互動地圖" tabIndex={0}
+ onKeyDown={e=>{if(e.target!==e.currentTarget)return;const d:Record<string,number[]>={ArrowLeft:[50,0],ArrowRight:[-50,0],ArrowUp:[0,50],ArrowDown:[0,-50],'+':[0,0,1.3],'-':[0,0,.77]};if(d[e.key]){e.preventDefault();const [x,y,f]=d[e.key];move(x,y,f)}if(e.key==='Home')clear()}}
+ onPointerDown={e=>{if((e.target as HTMLElement).closest('button,a')||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);fingers.current.set(e.pointerId,[e.clientX,e.clientY])}}
+ onPointerMove={drag} onLostPointerCapture={e=>fingers.current.delete(e.pointerId)} onPointerCancel={e=>fingers.current.delete(e.pointerId)} onPointerUp={e=>fingers.current.delete(e.pointerId)}>
+ <img draggable={false} src="/macao-map.webp" alt="" className="baseMap" style={{width:3*k,height:k*1.9,left:w/2+ox-k*1.5,top:h/2+oy-k*.95}}/>
+ {places.map(([name,lon,lat])=>{const [x,y]=xy(lon,lat);if(x<35||x>w-35||y<18||y>h-15||buttons.some(p=>Math.abs(p.yy-y)<24&&Math.abs(p.end+(p.left?-1:1)*(small?23:60)-x)<(small?51:91)))return null;return <span key={name} aria-hidden="true" className="mapPlace" style={{left:x,top:y}}>{name}</span>})}
+ <svg width="100%" height="100%" className="leader" aria-hidden="true">{buttons.map(({s,x,y,yy,end,color})=><g key={s.code}>
+ <path d={'M'+x+' '+y+' L'+end+' '+yy} stroke="#ffffff" strokeWidth="3.3"/><path d={'M'+x+' '+y+' L'+end+' '+yy} stroke={color} strokeWidth="1.5"/>
+ {selected.code===s.code&&<circle cx={x} cy={y} r={13} stroke="#086fee" strokeWidth={2} fill="#107bf035"/>}
+ <circle cx={x} cy={y} r={selected.code===s.code?7:5.5} fill={color} stroke="white" strokeWidth="2"/>
+ </g>)}</svg>
+ {buttons.map(({s,x,y,yy,end,color,v,left})=>{
+ const text=s.name+' · '+title+' '+(v==null?'未提供':fmt(v,key==='rh'?0:1)+' '+unit)
+ return <div key={s.code} className="pinSet" style={{'--marker':color} as CSSProperties}>
+ <button className="hitDot" aria-hidden="true" tabIndex={-1} title={text} style={{left:x,top:y}} onClick={()=>onPick(s.code)}/>
+ <button className={'mapTag '+(left?'west':'east')} title={text} aria-label={text} aria-pressed={selected.code===s.code} onClick={()=>onPick(s.code)} style={{left:end,top:yy}}>
+ {!small&&<span>{shortName[s.code]||s.name}</span>}<b>{fmt(v,key==='rh'?0:1)}</b></button></div>
+ })}
+ <div className="mapTools">
+ <button aria-label="放大地圖" title="放大" disabled={view.z>=3.8} onClick={()=>move(0,0,1.35)}><Plus/></button>
+ <button aria-label="縮小地圖" title="縮小" disabled={view.z<=1} onClick={()=>move(0,0,1/1.35)}><Minus/></button>
+ <button aria-label="重設地圖" title="回到全澳" onClick={clear}><LocateFixed/></button>
+ <button aria-label={wide?'退出大地圖':'展開大地圖'} title={wide?'縮回':'展開'} onClick={()=>{toggle(!wide);clear()}}>{wide?<Minimize2/>:<Maximize2/>}</button>
+ </div>
+ <div className="mapAttribution"><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div>
+ {small&&!wide&&<div className="miniName" aria-live="polite">{selected.name} · {fmt(selected[key],key==='rh'?0:1)} {unit}</div>}
+ {wide&&<div className="miniName">{selected.name} · {title} {fmt(selected[key],key==='rh'?0:1)} {unit}</div>}
+ </div>
+ <div className="legend"><strong>{title} ({unit})</strong><div>{[...colors,'#768698'].map((col,i)=><span key={i}><i style={{background:col}}/>{i===5?'缺測':i===0?'＜'+limits[0]:i===4?'≥'+limits[3]:limits[i-1]+'–'+limits[i]}</span>)}</div></div>
+ </div>
+}
+function HistoryChart({s,metric,data}:{s:Station,metric:Key,data:History|null}){
+ const [active,focus]=useState<number|null>(null)
+ const available=data?.[s.code]
+ const key=metric!=='gust'&&metric!=='total'&&s[metric]!=null?metric:metric==='total'&&s.rain!=null?'rain':'wind'
+ const [,name,unit]=layers.find(l=>l[0]===key)!
+ const records=available?.[key]||[]
+ const values=records.map(r=>r[1]).filter((v):v is number=>v!=null)
+ const end=records.at(-1)?.[0]
+ if(!end||!values.length||Math.abs(epoch(end)-epoch(s.time))>7200000)return <div className="plotMessage">{data?'暫無近期'+name+'記錄':'正在讀取觀測記錄…'}</div>
+ const max=Math.max(...values),min=key==='rain'?0:Math.min(...values)
+ const n=records.length-1,delta=max-min||1
+ const pts=records.map(([,v],i)=>[300*i/Math.max(1,n),v===null?null:84-(v-min)/delta*70])
+ const path=pts.map(([x,y],i)=>y===null?'':(i&&pts[i-1][1]!=null?'L':'M')+x+' '+y).join(' ')
+ const ind=active!=null&&records[active]?active:null
+ return <div className="recordPlot">
+ <div><strong><ChartSpline size={17}/>過去 24 小時{key==='rain'?'逐時雨量':name}</strong><span>{unit}</span></div>
+ <div className="traces" tabIndex={0} role="slider" aria-label={'過去24小時'+name} aria-valuemin={0} aria-valuemax={n} aria-valuenow={ind??n} aria-valuetext={records[ind??n][0]+' '+fmt(records[ind??n][1])+unit}
+ onKeyDown={e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){focus(clamp((ind??n)+(e.key==='ArrowRight'?1:-1),0,n));e.preventDefault()}if(e.key==='Escape')focus(null)}}
+ onPointerMove={e=>{const box=e.currentTarget.getBoundingClientRect();focus(clamp(Math.round(n*(e.clientX-box.left)/box.width),0,n))}}
+ onPointerDown={e=>{const box=e.currentTarget.getBoundingClientRect();focus(clamp(Math.round(n*(e.clientX-box.left)/box.width),0,n))}}
+ onBlur={()=>focus(null)} onPointerLeave={()=>focus(null)}>
+ <svg width="100%" height="100%" viewBox="0 0 300 88" preserveAspectRatio="none">
+ <defs><linearGradient id="recordFill" x2="0" y2="1"><stop stopColor="#2789ff" stopOpacity=".25"/><stop offset="1" stopColor="#2789ff" stopOpacity=".03"/></linearGradient></defs>
+ {[14,49,84].map(y=><path key={y} d={'M0 '+y+'h300'} stroke="var(--line)" strokeDasharray="4 3"/>)}
+ {key==='rain'?pts.map(([x,y],i)=>y!=null&&<path key={i} d={'M'+x+' 84V'+y} stroke="var(--blue)" strokeWidth={7}/>):<>
+ {values.length===records.length&&<path d={path+' L300 88H0Z'} fill="url(#recordFill)"/>}
+ <path d={path} fill="none" stroke="var(--blue)" strokeLinejoin="round" strokeWidth="2" vectorEffect="non-scaling-stroke"/></>}
+ </svg>
+ {ind!=null&&<i style={{left:ind/Math.max(1,n)*100+'%'}}><span style={{transform:ind>n/2?'translateX(-100%)':''}}>{records[ind][0].slice(11)}　{fmt(records[ind][1])} {unit}</span></i>}
+ </div>
+ <div><span>{records[0][0].slice(11)}</span><span>{fmt(Math.min(...values))} – {fmt(max)} {unit}</span><span>{end.slice(11)}</span></div>
+ </div>
+}
+export function StationMap({rows,selected,onPick,onOpen,time}:{rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
+ const [metric,layer]=useState<Key>('wind'),[history,setHistory]=useState<History|null>(null)
+ const s=selected
+ const coords=geo[s.code]
+ const [key,label,unit]=layers.find(x=>x[0]===metric)!
+ useEffect(()=>{
+  let alive=true
+  async function get(){
+   try{
+    const response=await fetch('/api/history',{signal:AbortSignal.timeout(17500)})
+    if(!response.ok)throw Error()
+    const result=await response.json() as History
+    if(alive)setHistory(result)
+   }catch{
+    try{const r=await fetch(seriesURL.replace('cdn.','www.'),{signal:AbortSignal.timeout(19000)});const d=series(await r.json());if(alive)setHistory(d)}
+    catch{if(alive)setHistory({})}
+   }
+  }
+  get()
+  return()=>{alive=false}
+ },[time])
+ return <div className="stationGrid">
+ <div className="panel mapCard">
+ <div className="layerBar"><div>{layers.map(([k,t])=><button key={k} aria-pressed={metric===k} onClick={()=>layer(k)}>{t}</button>)}</div></div>
+ <Markers key={rows.map(x=>x.code).sort().join('-')} rows={rows} selected={s} onPick={onPick} layer={layers.find(x=>x[0]===metric)!}/>
+ </div>
+ <aside className="panel stationCard">
+ <div className="siteTop"><span><RadioTower size={16}/>測站詳情</span><span>{s.time.slice(11)} 觀測</span></div>
+ <label className="stationChoice"><MapPin size={21}/><strong>{s.name}</strong><ChevronDown size={18}/><select aria-label="選擇測站" value={s.code} onChange={e=>onPick(e.target.value)}>{rows.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
+ <div className="coords">{s.region}　{coords?coords[1].toFixed(4)+'°N　'+coords[0].toFixed(4)+'°E':'未提供座標'}</div>
+ <div className="spot" aria-live="polite">
+ <div><span>{label}</span><div><b>{fmt(s[key],key==='rh'?0:1)}</b> {unit}</div></div>
+ {key==='wind'||key==='gust'?<div className="windRose">{s.angle!=null&&<Navigation size={27} fill="currentColor" style={{transform:'rotate('+(s.angle-45)+'deg)'}}/>}{s.dir||'—'}風</div>:s[key]==null?<span>本站未提供</span>:key==='rain'||key==='total'?<CloudRain size={36}/>:<MapPin size={32}/>}
+ </div>
+ <div className="readings">{layers.filter(l=>l[0]!==key&&(s.region!=='橋樑'||s[l[0]]!=null)).map(([k,t,u])=><button key={k} onClick={()=>layer(k)}><span>{t}</span><strong>{fmt(s[k],k==='rh'?0:1)} <small>{u}</small></strong></button>)}</div>
+ {s.region==='橋樑'&&<div className="bridgeInfo"><Wind size={19}/>橋樑站提供風向、風速及陣風。</div>}
+ <HistoryChart key={s.code+metric} data={history} s={s} metric={metric}/>
+ {s.temp!=null?<button className="openSite" onClick={()=>onOpen(s.code)}>在天氣總覽查看本站</button>:<button className="openSite" onClick={()=>layer(key==='wind'?'gust':'wind')}>{key==='wind'?'查看各站陣風':'查看各站風速'}</button>}
+ </aside></div>
+}

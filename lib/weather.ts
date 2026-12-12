@@ -1,0 +1,64 @@
+export const feeds={
+ all:'https://new-api.smg.gov.mo/weather_v2?selection=allweather&lang=c',
+ hours:'https://new-api.smg.gov.mo/weather_v2?selection=48detail'
+}
+export function local(t:number) {return new Date(t+28800000).toISOString().slice(0,16).replace('T',' ')}
+export const epoch=(date:string)=>Date.parse(date.slice(0,16).replace(' ','T')+':00+08:00')
+const num=(n:unknown)=> n!=null && String(n).trim()!=='' && Number.isFinite(Number(n)) && +String(n)>-90 ? Number(n):null
+const value=(a:any)=>num(a?.dValue?.[0]??a?.Value?.[0])
+const str=(a:any)=>typeof a?.[0]==='string'?a[0].trim():''
+export const regions=['澳門半島','氹仔','路環','橫琴','橋樑']
+const region=(c:string)=>regions[['DP FM EM PE MM','TG JA TV','KV DC KH','UM'].findIndex(g=>g.split(' ').includes(c))]||'橋樑'
+function station(item:any){
+ const x=item.station[0],code=str([x.$.code]),by=(key:string)=>value(x[key]?.[0])
+ const rain=(type:string)=>value(x.Rainfall?.find((r:any)=>str(r.Type)===type))
+ return {code,name:str(x.stationname),region:region(code),time:str(x.RecordTime),temp:by('Temperature'),hi:by('Temperature_daily_max'),lo:by('Temperature_daily_min'),rh:by('Humidity'),dew:by('DewPoint'),wind:by('WindSpeed'),gust:by('WindGust'),dir:str(x.WindDirection?.[0]?.WindDescription),angle:num(x.WindDirection?.[0]?.Degree?.[0]),pressure:by('MeanSeaLevelPressure'),localP:by('StationPressure'),feel:str(x.FeelsLike?.[0]?.FeelsLikeDescription),rain:rain('4'),total:rain('5')}
+}
+function day(d:any){
+ const val=(k:string,t:string)=>value(d[k]?.find((r:any)=>str(r.Type)===t))
+ return {date:str(d.ValidFor),weekday:str(d.c_DayOfWeek),hi:val('Temperature','1'),lo:val('Temperature','2'),rhmax:val('Humidity','1'),rhmin:val('Humidity','2'),desc:str(d.WeatherDescription),icon:str(d.WeatherStatus)}
+}
+export const warningTypes=[['typhoon','熱帶氣旋','TropicalCyclone'],['rainstorm','暴雨','Rainstorm'],['thunderstorm','雷暴','Thunderstorm'],['monsoon','強烈季候風','Monsoon'],['stormsurge','風暴潮','Stormsurge']]
+export function parseAll(j:any){
+ const root=(k:string):any=>{try{const v=j['c_'+k];return Object.values(typeof v==='string'?JSON.parse(v):v)[0]}catch{return null}}
+ const get=(k:string)=>root(k)?.Custom?.[0]
+ const stations:Station[]=(get('actualweather')?.WeatherReport||[]).map(station)
+ const brief=get('actual_brief'),week=get('7daysforecast'),desc=get('forecast')
+ if(!stations.some(s=>s.temp!==null&&Number.isFinite(epoch(s.time))))throw Error('Missing observations')
+ const days:Day[]=(week?.WeatherForecast||[]).map(day)
+ const alerts=warningTypes.map(([k,label,tag])=>{
+   const a=get(k)?.[tag]?.[0],status=str(a?.Status),inforce=str(a?.Inforce)
+   const active=/^[1-9]/.test(status)||/^[1-9]/.test(inforce)
+   return {label,active,known:active||(status==='0'&&(!inforce||inforce==='0')),desc:str(a?.Description)||str(a?.Major),issued:str(a?.IssuedAt)}
+ })
+ return {stations,days,alerts,overview:str(desc?.TodaySituation),description:str(desc?.WeatherForecast?.[0]?.WeatherDescription),descDate:str(desc?.WeatherForecast?.[0]?.ValidFor),weather:str(brief?.Icon?.[0]?.IconDescription),icon:str(brief?.WeatherStatus),briefTime:str(brief?.ValidFor),issued:str(root('7daysforecast')?.System?.[0]?.SysPubdate),time:str(root('actualweather')?.System?.[0]?.SysPubdate)||stations[0].time}
+}
+function hour(x:any){return {time:str(x.ValidFor)+' '+str(x.f_time).slice(0,5),temp:value(x.Temperature?.[0]),rh:value(x.Humidity?.[0]),wind:value(x.Windspd?.[0]),icon:str(x.Weatherstatus?.[0]?.Value)}}
+export function parseHours(j:any){
+ const a=j.SevenDaysForecast
+ const hours:Hour[]=a.Custom[0].WeatherForecast.map(hour).filter((h:Hour)=>Number.isFinite(epoch(h.time)))
+ if(!hours.length)throw Error('Missing forecast')
+ return {hours,issued:str(a.System[0].SysPubdate).slice(0,16)}
+}
+export type Station=ReturnType<typeof station>
+export type Day=ReturnType<typeof day>
+export type Hour=ReturnType<typeof hour>
+export type Report=ReturnType<typeof parseAll>
+export type Hourly=ReturnType<typeof parseHours>
+
+// Secondary source for the bureau's new website. The separate station file also contains the bridge stations.
+export function fromDSMG(j:any,obs:any):Report{
+ const rt=obs.realTimeWeather,brief=j.hourlyWeather,w=j.sevenDaysForcast
+ const readings:Station[]=rt.stations.map((x:any)=>{
+ const dirIndex=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'].indexOf(x.windDirectionValue)
+ return {code:x.slug,name:x.name,region:region(x.slug),time:rt.updatedAt,temp:num(x.temperatureDetailValue??x.temperature),hi:num(x.temperatureDailyMax),lo:num(x.temperatureDailyMin),rh:num(x.humidity),dew:null,wind:num(x.windSpeed),gust:num(x.windGust),dir:x.windDirection||'',angle:dirIndex<0?null:dirIndex*22.5,pressure:num(x.meanSeaLevelPressure),localP:null,feel:x.tempDesc??'',rain:num(x.rainfallHour),total:num(x.rainfallDay)}
+ })
+ if(!readings.some(x=>x.temp!=null))throw Error('Missing readings')
+ return {stations:readings,time:rt.updatedAt,briefTime:brief?.updatedAt||'',icon:brief?.weatherIconSlug?.replace(/^c/,'')||'',weather:brief?.weatherIconDescription||'',issued:w?.updatedAt||'',overview:'',description:j.forecast?.descriptionToday||'',descDate:j.forecast?.updatedAt?.slice(0,10)||'',
+ days:(w?.days||[]).map((d:any)=>({date:d.day,weekday:'日一二三四五六'[new Date(d.day+'T00:00:00Z').getUTCDay()],hi:num(d.temperatureDailyMax),lo:num(d.temperatureDailyMin),rhmax:num(d.humidityDailyMax),rhmin:num(d.humidityDailyMin),desc:d.weatherDescription||'',icon:d.weatherIconSlug?.replace(/^ww-c/,'')||''})),
+ alerts:warningTypes.map(([,label])=>({label,active:false,known:false,desc:'',issued:''}))}
+}
+export function hoursDSMG(raw:any):Hourly{
+ const data=raw.fortyEightForecast
+ return {issued:data.updatedAt,hours:data.hours.map((h:any)=>({time:h.day.slice(0,16),temp:num(h.temperature),wind:num(h.windspd),rh:num(h.humidity),icon:h.weatherStatus||''}))}
+}

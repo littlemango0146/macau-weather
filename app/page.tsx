@@ -1,0 +1,135 @@
+'use client'
+import {useEffect,useRef,useState} from 'react'
+import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown} from 'lucide-react'
+import {StationMap} from './station-map'
+import positions from '../lib/stations.json'
+import {Chart,Week,download} from './forecast'
+import {WeatherIcon,Metrics,fmt} from './visuals'
+import {epoch,local,regions,feeds,parseAll,parseHours,type Station,type Report,type Hourly} from '../lib/weather'
+import snapshot from '../lib/snapshot.json'
+const sections=['天氣總覽','分區觀測','七日預報','天氣警告']
+const hashes=['overview','stations','forecast','warnings']
+const source='https://www.dsmg.gov.mo/'
+const stored=(key:string)=>{try{return localStorage.getItem('mw:'+key)}catch{return null}}
+const save=(key:string,value:string)=>{try{localStorage.setItem('mw:'+key,value)}catch{}}
+function load(key:'all'):Promise<Report>
+function load(key:'hours'):Promise<Hourly>
+async function load(key:keyof typeof feeds):Promise<any>{
+ const read=async(direct:boolean)=>{
+  const response=await fetch(direct?feeds[key]:'/api/weather?type='+key,{cache:'no-store',signal:AbortSignal.timeout(direct?9500:10000)})
+  if(!response.ok)throw Error('No response')
+  const json:any=await response.json()
+  const data=direct?(key==='all'?parseAll(json):parseHours(json)):json
+  if(!data?.[key==='all'?'stations':'hours']?.length)throw Error('Invalid response')
+  const stamp=epoch(key==='all'?data.time:data.issued)
+  if(!Number.isFinite(stamp)||stamp>Date.now()+3600000||Date.now()-stamp>(key==='all'?35:480)*60000)throw Error('Stale upstream')
+  return data
+ }
+ let done=false
+ const server=read(false).then(v=>{done=true;return v})
+ const browser=new Promise((resolve,reject)=>{let tried=false;const start=()=>{if(!done&&!tried){tried=true;read(true).then(resolve,reject)}};setTimeout(start,2300);server.catch(start)})
+ return Promise.any([server,browser])
+}
+function dateText(time:string){const d=new Date(time.slice(0,10)+'T00:00:00Z');return d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日　星期'+'日一二三四五六'[d.getUTCDay()]}
+function Hero({s,report,onSelect,stale}:{s:Station,report:Report,onSelect:(code:string)=>void,stale:boolean}){
+ const ref=useRef<HTMLDetailsElement>(null)
+ useEffect(()=>{const close=(e:PointerEvent)=>{if(ref.current&&!ref.current.contains(e.target as Node))ref.current.open=false};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
+ const showBrief=Math.abs(epoch(report.briefTime)-epoch(s.time))<7200000
+ return <section className="hero">
+ <div className="stationLine">
+ <details ref={ref} onKeyDown={e=>{if(e.key==='Escape'&&ref.current)ref.current.open=false}}>
+ <summary aria-label={'切換測站，現為'+s.name}><MapPin size={22} strokeWidth={2.25}/>{s.region} · {s.name}<ChevronDown size={18}/></summary>
+ <div className="menu">{report.stations.filter(x=>x.temp!=null).map(x=><button key={x.code} aria-label={x.region+x.name} aria-pressed={x.code===s.code} onClick={()=>{onSelect(x.code);if(ref.current)ref.current.open=false}}><small>{x.region}</small>{x.name}{s.code===x.code&&<Check size={16}/>}</button>)}</div>
+ </details>
+ <span>{dateText(s.time)}</span></div>
+ <div className="readout"><div className="temp">{fmt(s.temp)}<sup>°C</sup></div>
+ {showBrief&&report.weather&&<WeatherIcon code={report.icon} desc={report.weather} large/>}
+ <div className="condition" title="天氣狀況取自全澳簡報，體感取自所選測站"><strong>{showBrief?report.weather:''}</strong><span>{s.feel?'體感'+s.feel:''}</span></div>
+ </div>
+ <div className="extremes"><span><ArrowUp/>最高 {fmt(s.hi)}°</span><span><ArrowDown/>最低 {fmt(s.lo)}°</span><span><Clock3/>{s.time.slice(11)} {stale?'記錄':'觀測'}</span></div>
+ </section>
+}
+function Stations({report,select,initial}:{report:Report,select:(code:string)=>void,initial:string}){
+ const [chosen,pick]=useState(initial)
+ const top=useRef<HTMLDivElement>(null)
+ const geo:Record<string,number[]>=positions
+
+ const [group,filter]=useState('全部'),[sort,order]=useState<{key:'temp'|'rh'|'wind'|'gust'|'rain'|'total'|'pressure',ascending:boolean}|null>(null)
+ const rows=report.stations.filter(x=>x.region===group||group==='全部')
+ if(sort)rows.sort((a,b)=>{const x=a[sort.key],y=b[sort.key];return x===null?y===null?0:1:y===null?-1:(sort.ascending?1:-1)*(x-y)})
+ const cols=[['temp','氣溫 °C'],['rh','濕度 %'],['wind','風速 km/h'],['gust','陣風 km/h'],['rain','小時雨量 mm'],['total','累積雨量 mm'],['pressure','氣壓 hPa']] as const
+ const selected=rows.find(x=>x.code===chosen)??rows[0]
+ return <div ref={top} className="stationsPage"><div className="sectionHead"><h2><RadioTower/>分區觀測<small>{rows.filter(x=>geo[x.code]).length} 個站點</small></h2>
+ <button className="download" onClick={()=>download('澳門各區觀測_'+report.time.slice(0,10),[['測站','分區','經度','緯度','觀測時間','風向',...cols.map(c=>c[1])],...rows.map(r=>[r.name,r.region,...(geo[r.code]||[null,null]),r.time,r.dir,...cols.map(c=>r[c[0]])])])}><Download size={17}/>匯出 CSV</button></div>
+ <div className="groups">{['全部',...regions].map(g=><button key={g} aria-pressed={g===group} onClick={()=>filter(g)}>{g}</button>)}</div>
+ {selected&&<StationMap rows={rows} selected={selected} onPick={pick} onOpen={select} time={report.time}/>}
+ <section className="panel all"><h2>測站數據比較</h2><div className="scroll"><table><thead><tr><th>測站</th><th>風向</th>{cols.map(([key,title])=><th key={key}><button onClick={()=>order({key,ascending:sort?.key===key?!sort.ascending:false})}>{title}{sort?.key===key?(sort.ascending?<ArrowUp/>:<ArrowDown/>):<ArrowUpDown/>}</button></th>)}<th>觀測時間</th></tr></thead>
+ <tbody>{rows.map(s=><tr key={s.code} className={s.code===selected?.code?'currentRow':''} onClick={()=>{pick(s.code);top.current?.scrollIntoView({block:'start'})}}><td><button>{s.name}</button></td><td>{s.dir||'—'}</td>{cols.map(([k])=><td key={k}>{fmt(s[k],k==='rh'?0:1)}</td>)}<td>{s.time.slice(11)}</td></tr>)}</tbody></table></div>
+ <p className="note">點選站名可在地圖查看測站詳情。累積雨量由當日零時起計，氣壓為海平面氣壓。「—」表示該站沒有提供數據。</p></section></div>
+}
+function Alerts({report,ok,checked}:{report:Report,ok:boolean,checked:string}){
+ return <section className="panel alerts"><div className="sectionHead"><h2><Bell/>天氣警告</h2>{ok&&<span className="date">{checked} 查詢</span>}</div>
+ {report.alerts.map(a=><div key={a.label} className={'alert '+(ok&&a.active?'warn':'')}><div><strong>{a.label}</strong>{!ok||!a.known?<span>未能確認</span>:a.active?<span><TriangleAlert/>生效中</span>:<span><ShieldCheck/>未生效</span>}</div>{ok&&a.active&&<p>{a.desc} {a.issued}</p>}</div>)}
+ <p className="note">此頁涵蓋以上五類警告。所有警告及最新防災資訊請以<a href={source} target="_blank" rel="noreferrer">氣象局官方公布</a>為準。</p></section>
+}
+export default function Home(){
+ const [tab,setTab]=useState(0),[code,station]=useState('TG'),[dark,theme]=useState(false)
+ const [report,setReport]=useState<Report>(snapshot.all),[hourly,setHours]=useState<Hourly>(snapshot.hours)
+ const [now,clock]=useState(epoch(snapshot.all.time)),[success,stamp]=useState(0),[hoursOK,hoursStatus]=useState(false),[busy,loading]=useState(true),[attempted,attempt]=useState(false),[toast,say]=useState('')
+ const lock=useRef(false),last=useRef(0)
+ async function refresh(manual=false){
+ if(lock.current)return
+ lock.current=true;loading(true);last.current=Date.now();say('')
+ const a=load('all').then((r:Report)=>{setReport(r);stamp(Date.now());save('all',JSON.stringify(r));return true}).catch(()=>{stamp(0);return false})
+ const h=load('hours').then((r:Hourly)=>{setHours(r);hoursStatus(true);save('hours',JSON.stringify(r));return true}).catch(()=>{hoursStatus(false);return false})
+ const [ok,fine]=await Promise.all([a,h])
+ clock(Date.now());loading(false);attempt(true);lock.current=false
+ if(manual){say(ok?(fine?'已重新查詢氣象局資料':'已更新觀測，逐小時預報暫未更新'):'暫時無法更新觀測資料');setTimeout(()=>say(''),3500)}
+ }
+ useEffect(()=>{
+ const hash=()=>{setTab(Math.max(0,hashes.indexOf(location.hash.slice(1))));window.scrollTo(0,0)}
+ hash();window.addEventListener('hashchange',hash)
+ theme(stored('theme')==='dark');station(stored('station')||'TG')
+ try{
+ const r=JSON.parse(stored('all')||'null'),h=JSON.parse(stored('hours')||'null')
+ if(r?.stations?.length&&r.time>snapshot.all.time)setReport(r)
+ if(h?.hours?.length&&h.issued>snapshot.hours.issued)setHours(h)
+ }catch{}
+ clock(Date.now());refresh()
+ const check=()=>{clock(Date.now());if(!document.hidden&&Date.now()-last.current>=300000)refresh()}
+ const timer=setInterval(check,15000)
+ document.addEventListener('visibilitychange',check)
+ return()=>{clearInterval(timer);window.removeEventListener('hashchange',hash);document.removeEventListener('visibilitychange',check)}
+ },[])
+ const selected=report.stations.find(x=>x.code===code&&x.temp!==null)??report.stations.find(x=>x.temp!=null)!
+ function choose(c:string){station(c);save('station',c);if(tab!==0)location.hash='overview'}
+ const ok=!!success&&now-success<600000&&now-epoch(report.time)<2100000
+ const active=ok?report.alerts.filter(a=>a.active):[]
+ const today=local(now).slice(0,10)
+ const description=report.descDate===today?report.description:report.days.find(d=>d.date===today)?.desc
+ return <div className={'shell'+(dark?' dark':'')}>
+ <header><div className="wrap head">
+ <a className="brand" href="#overview"><img src="/favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
+ <nav>{sections.map((name,i)=><a key={name} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{name}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
+ <div className="controls">
+ <span className={'state '+(ok?'fresh':'')} role="status">{ok?report.time.slice(11)+' 更新':!attempted?'同步中':'暫存資料'}</span>
+ <button title="重新整理" aria-label="重新整理" disabled={busy} onClick={()=>refresh(true)}><RefreshCw size={18} className={busy?'spin':''}/></button>
+ <button title={dark?'切換淺色模式':'切換深色模式'} aria-label="切換深色模式" aria-pressed={dark} onClick={()=>{theme(!dark);save('theme',dark?'light':'dark')}}>{dark?<Sun/>:<Moon/>}</button></div>
+ </div></header>
+ <main className="wrap">
+ {attempted&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
+ {tab!==3&&active.length>0&&<a className="notice" href="#warnings"><Bell size={18}/>{active.map(a=>a.label).join('、')}警告生效中，點此查看詳情</a>}
+ {tab===0&&<>
+ <Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
+ <Metrics s={selected}/>
+ <div className="grid"><div className="left"><Chart now={now} failed={!hoursOK} data={hourly}/>
+ {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}</div>
+ <Week report={report} today={today}/></div>
+ </>}
+ {tab===1&&<Stations report={report} select={choose} initial={selected.code}/>}
+ {tab===2&&<div className="forecastPage"><Week full report={report} today={today}/><Chart now={now} data={hourly} failed={!hoursOK}/></div>}
+ {tab===3&&<Alerts report={report} ok={ok} checked={local(success)}/>}
+ </main>
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span><span>天氣圖示及預報適用於全澳　·　澳門時間 UTC+8　·　每 5 分鐘自動查詢</span></footer>
+ {toast&&<div role="status" className="toast">{toast}</div>}</div>
+}
