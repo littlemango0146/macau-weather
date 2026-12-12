@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown} from 'lucide-react'
+import {Analysis} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
 import {Chart,Week,download} from './forecast'
@@ -9,8 +10,8 @@ import {epoch,local,regions,feeds,parseAll,parseHours,type Station,type Report,t
 import {githubData,readJSON} from '../lib/github-data'
 import {fromDSMG,combineReports,bulletinTime,type TimedReport} from '../lib/weather'
 import snapshot from '../lib/snapshot.json'
-const sections=['天氣總覽','分區觀測','七日預報','天氣警告']
-const hashes=['overview','stations','forecast','warnings']
+const sections=['天氣總覽','分區觀測','七日預報','天氣警告','天氣分析']
+const hashes=['overview','stations','forecast','warnings','analysis']
 const pages=process.env.NEXT_PUBLIC_GITHUB_PAGES==='1'
 const source='https://www.dsmg.gov.mo/'
 const stored=(key:string)=>{try{return localStorage.getItem('mw:'+key)}catch{return null}}
@@ -77,6 +78,7 @@ function Alerts({report,ok,checked}:{report:Report,ok:boolean,checked:string}){
  <p className="note">此頁涵蓋以上五類警告。所有警告及最新防災資訊請以<a href={source} target="_blank" rel="noreferrer">氣象局官方公布</a>為準。</p></section>
 }
 export default function Home(){
+ const [imgKey,reloadImages]=useState(0)
  const [tab,setTab]=useState(0),[code,station]=useState('TG'),[dark,theme]=useState(false)
  const [report,setReport]=useState<Report>(snapshot.all),[hourly,setHours]=useState<Hourly>(snapshot.hours)
  const [now,clock]=useState(epoch(snapshot.all.time)),[success,stamp]=useState(0),[hoursOK,hoursStatus]=useState(false),[busy,loading]=useState(true),[attempted,attempt]=useState(false),[toast,say]=useState('')
@@ -154,19 +156,19 @@ export default function Home(){
  return <div className={'shell'+(dark?' dark':'')}>
  <header><div className="wrap head">
  <a className="brand" href="#overview"><img src="./favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
- <nav>{sections.map((name,i)=><a key={name} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{name}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
+ <nav>{[0,1,4,2,3].map(i=><a key={sections[i]} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{sections[i]}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
  <div className="controls">
- <span className={'state '+(ok&&age<15?'fresh':'')} role="status" title={report.time+' 觀測'}>{ok?report.time.slice(11)+' · '+(age?age+' 分鐘前':'剛剛'):!attempted?'同步中':'暫存資料'}</span>
- <button title="重新整理" aria-label="重新整理" disabled={busy} onClick={()=>refresh(true)}><RefreshCw size={18} className={busy?'spin':''}/></button>
+ <span className={'state '+(ok&&age<15?'fresh':'')} role="status" title={report.time+' 測站觀測'}>{tab===4?'測站 '+report.time.slice(11):ok?report.time.slice(11)+' · '+(age?age+' 分鐘前':'剛剛'):!attempted?'同步中':'暫存資料'}</span>
+ <button title="重新整理" aria-label="重新整理" disabled={busy} onClick={()=>{if(tab===4)reloadImages(x=>x+1);refresh(true)}}><RefreshCw size={18} className={busy?'spin':''}/></button>
  <button title={dark?'切換淺色模式':'切換深色模式'} aria-label="切換深色模式" aria-pressed={dark} onClick={()=>{theme(!dark);save('theme',dark?'light':'dark')}}>{dark?<Sun/>:<Moon/>}</button></div>
  </div></header>
  <main className="wrap">
- {pages&&attempted&&(direct||age>=15||!ok)&&<div className="syncBar">
+ {tab!==4&&pages&&attempted&&(direct||age>=15||!ok)&&<div className="syncBar">
  <span>{direct?'正同步查詢氣象局及 GitHub':age>=15?'GitHub 的觀測距今已過 '+age+' 分鐘':'GitHub 資料暫未同步'}</span>
  <button disabled={busy} onClick={switchSource}>{direct?'只讀取 GitHub':'本頁直接查詢氣象局'}</button>
  </div>}
- {attempted&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
- {ok&&!alertsOK&&<div className="notice"><TriangleAlert size={18}/>警告資料未同步，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
+ {tab!==4&&attempted&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
+ {tab!==4&&ok&&!alertsOK&&<div className="notice"><TriangleAlert size={18}/>警告資料未同步，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
  {tab!==3&&active.length>0&&<a className="notice" href="#warnings"><Bell size={18}/>{active.map(a=>a.label).join('、')}警告生效中，點此查看詳情</a>}
  {tab===0&&<>
  <Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
@@ -177,9 +179,10 @@ export default function Home(){
  </>}
  {tab===1&&<Stations report={report} select={choose} initial={selected.code} direct={direct}/>}
  {tab===2&&<div className="forecastPage"><Week full report={report} today={today}/><Chart now={now} data={hourly} failed={!hoursOK}/></div>}
+ {tab===4&&<Analysis refreshKey={imgKey}/>}
  {tab===3&&<Alerts report={report} ok={alertsOK} checked={local(success)}/>}
  </main>
- <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span><span>天氣圖示及預報適用於全澳　·　澳門時間 UTC+8　·　{pages?<a href="https://github.com/littlemango0146/macau-weather/tree/main/public/data" target="_blank" rel="noreferrer">GitHub 資料 · 每分鐘檢查更新</a>:'每分鐘自動查詢'}</span></footer>
- {pages&&!direct&&ok&&age<15&&<div className="wrap optIn"><button disabled={busy} onClick={switchSource}>本頁直接查詢氣象局</button></div>}
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4?<span>圖像由氣象局提供　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>天氣圖示及預報適用於全澳　·　澳門時間 UTC+8　·　{pages?<a href="https://github.com/littlemango0146/macau-weather/tree/main/public/data" target="_blank" rel="noreferrer">GitHub 資料 · 每分鐘檢查更新</a>:'每分鐘自動查詢'}</span>}</footer>
+ {tab!==4&&pages&&!direct&&ok&&age<15&&<div className="wrap optIn"><button disabled={busy} onClick={switchSource}>本頁直接查詢氣象局</button></div>}
  {toast&&<div role="status" className="toast">{toast}</div>}</div>
 }

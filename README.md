@@ -4,6 +4,19 @@
 
 [開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [更新記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
 
+## [天氣分析](https://littlemango0146.github.io/macau-weather/#analysis)
+
+分析頁直接向澳門地球物理氣象局讀取圖集，開啟時及前景每兩分鐘檢查新圖。右上角的測站時間與圖像各自更新。可拖動時間軸、逐張切換、以 0.5、1 或 2 倍速度播放、放大及開啟原圖。
+
+| 圖集 | 可選圖層 | 圖像時段 |
+| --- | --- | --- |
+| [天氣雷達](https://www.dsmg.gov.mo/api/images/get-images/radarMap) | 120 km、240 km | 通常 10 張，每 6 分鐘一張 |
+| [氣象衛星](https://www.dsmg.gov.mo/api/images/get-images/satellite) | 紅外線、可見光 | 通常 10 張，每 30 分鐘一張，可見光夜間有空檔 |
+| [閃電定位](https://www.dsmg.gov.mo/api/images/get-images/lightning) | 珠三角、雷達疊加 | 最近 10 張，每張珠三角圖涵蓋 30 分鐘 |
+| [預測天氣圖](https://www.dsmg.gov.mo/api/images/get-images/forecast) | 海平面氣壓與降水、近地面風場與降水 | 通常 8 張，每 6 小時一張，預設選取最近的未來有效時間 |
+
+圖像網址與時間依官方清單的檔名配對，畫面以澳門時間顯示。以原圖印刷的時刻、色標和氣象局公告為準。GitHub Actions 在發佈時透過 `node scripts/imagery.mjs` 為每個圖層備存一張原圖到 Pages。來源暫時無法讀取時，顯示備存圖和原本的時刻。備存圖不會逐張寫入 Git 歷史。
+
 ## GitHub Pages 及資料存檔
 
 GitHub Actions 每 5 分鐘排程抓取氣象局資料（每小時第 2、7、12 分鐘起，依此類推），也能以 Run workflow 手動執行。實際執行時間可能受 GitHub 排隊和上游發布時間影響。網頁每分鐘檢查 GitHub 主分支的 JSON，連線失敗時改用 Pages 中的副本，不需要個人伺服器或 API 金鑰。觀測超過 35 分鐘會顯示暫存提示，並停止判定警告狀態。請以氣象局最新公布為準。

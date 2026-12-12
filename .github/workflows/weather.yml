@@ -49,6 +49,9 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - if: steps.save.outputs.publish == 'yes'
         run: npm run pages
+      - name: Save weather image fallbacks for Pages
+        if: steps.save.outputs.publish == 'yes'
+        run: node scripts/imagery.mjs
       - if: steps.save.outputs.publish == 'yes'
         uses: actions/upload-pages-artifact@v3
         with:
