@@ -58,6 +58,6 @@ export function Week({report,today,full=false}:{report:Report,today:string,full?
  {opened&&<div className="detail">{d.desc}<p>相對濕度 {d.rhmin??'—'}% 至 {d.rhmax??'—'}%</p></div>}
  </div>
  }
- return <section className={'panel week '+(full?'full':'')}><div className="sectionHead"><h2><CalendarDays/>七日天氣預報</h2>{full&&<span className="date">{report.issued} 發布</span>}</div>
- {days.length?days.map(row):<div className="empty">暫無有效的七日預報</div>}</section>
+ return <section className={'panel week '+(full?'full':'')}><div className="sectionHead"><h2><CalendarDays/>{full?"七日天氣預報":"三日預報"}</h2>{!full&&<a className="moreWeather" href="#forecast">查看七日 ›</a>}{full&&<span className="date">{report.issued} 發布</span>}</div>
+ {days.length?(full?days:days.slice(0,3)).map(row):<div className="empty">暫無有效的七日預報</div>}</section>
 }

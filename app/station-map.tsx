@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {MapPin,Plus,Minus,LocateFixed,Navigation,Wind,CloudRain,ChartSpline,RadioTower,ChevronDown,Maximize2,Minimize2} from 'lucide-react'
 import {epoch,type Station} from '../lib/weather'
-import {series,type History} from '../lib/history'
-import {bureau,readJSON} from '../lib/live'
+import {type History} from '../lib/history'
+import {useSeries} from './use-series'
 import coords from '../lib/stations.json'
 import {fmt} from './visuals'
 import {CompareHistory} from './compare-history'
@@ -109,7 +109,7 @@ function Markers({rows,selected,onPick,layer,reading,chooseReading}:{reading:Rea
  </div></div>:<div className="legend"><strong>{title} ({unit})</strong><div>{[...colors,'#697889'].map((col,i)=><span key={i}><i style={{background:col}}/>{i===5?'缺測':i===0?'＜'+limits[0]:i===4?'≥'+limits[3]:limits[i-1]+'–'+limits[i]}</span>)}</div></div>}
  </div>
 }
-function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,data:History|null}){
+export function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,data:History|null}){
  const [active,focus]=useState<number|null>(null)
  const available=data?.[s.code]
  const key=metric==='gust'?'wind':metric==='total'?'rain':metric
@@ -145,7 +145,8 @@ function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,da
 export function StationMap({rows,selected,onPick,onOpen,time,refreshKey,initialLayer,allStations}:{initialLayer:string|null,allStations:Station[],refreshKey:number,rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
  const initialTemp=initialLayer==='hi'||initialLayer==='lo'?initialLayer:'temp'
  const [reading,chooseReading]=useState<Reading>(initialTemp)
- const [metric,layer]=useState<Key>(initialTemp!=='temp'?'temp':layers.find(([k])=>k===initialLayer)?.[0]??'wind'),[history,setHistory]=useState<History|null>(null)
+ const [metric,layer]=useState<Key>(initialTemp!=='temp'?'temp':layers.find(([k])=>k===initialLayer)?.[0]??'wind')
+ const history=useSeries(time,refreshKey)
  const s=selected
  const bridgeOnly=rows.every(r=>r.region==='橋樑')
  function switchLayer(k:Key){
@@ -166,23 +167,6 @@ export function StationMap({rows,selected,onPick,onOpen,time,refreshKey,initialL
   }
  },[s.code,displayField])
  const [key,label,unit]=layers.find(x=>x[0]===metric)!
- useEffect(()=>{
-  let alive=true
-  function show(result:History){
-   if(alive)setHistory(old=>(old?.TG?.temp?.at(-1)?.[0]??'')>(result?.TG?.temp?.at(-1)?.[0]??'')?old:result)
-  }
-  let pending=false
-  async function get(){
-   if(pending||document.hidden)return
-   pending=true
-   try{show(series(await readJSON(bureau+'awsTimeSeries.json',18000)))}
-   catch{if(alive)setHistory(old=>old??{})}
-   finally{pending=false}
-  }
-  get()
-  const timer=setInterval(get,300000)
-  return()=>{alive=false;clearInterval(timer)}
- },[time,refreshKey])
  return <div className="stationGrid">
  <div className="panel mapCard">
  <div className="layerBar"><div>{layers.map(([k,t])=><button key={k} disabled={bridgeOnly&&k!=='wind'&&k!=='gust'} aria-pressed={metric===k} onClick={()=>switchLayer(k)}>{t}</button>)}</div></div>

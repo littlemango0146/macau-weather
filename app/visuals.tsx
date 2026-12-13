@@ -1,3 +1,4 @@
+import {thermal} from '../lib/insights'
 import {useId} from 'react'
 import {Droplet,Wind,CloudRain,Gauge,ChevronRight} from 'lucide-react'
 import type {Station} from '../lib/weather'
@@ -51,7 +52,7 @@ function Rain(){return <svg viewBox="0 0 88 88" className="dial" aria-hidden="tr
 export function Metrics({s}:{s:Station}){
  const keys=['rh','wind','rain','pressure']
  const items=[
- [Droplet,'相對濕度',fmt(s.rh,0),'%','露點 '+fmt(s.dew)+' °C',<Water key="a" rh={s.rh}/>],
+ [Droplet,'相對濕度',fmt(s.rh,0),'%',(s.dew==null?'估算露點 ':'露點 ')+fmt(thermal(s).dew)+' °C',<Water key="a" rh={s.rh}/>],
  [Wind,'風速',fmt(s.wind),'km/h',(s.dir||'—')+' · 陣風 '+fmt(s.gust),<Dial key="b" angle={s.angle}/>],
  [CloudRain,'每小時雨量',fmt(s.rain),'mm','今日累積 '+fmt(s.total)+' mm',<Rain key="c"/>],
  [Gauge,'海平面氣壓',fmt(s.pressure),'hPa',s.localP==null?'本站氣壓 —':'本站 '+fmt(s.localP)+' hPa',<Dial key="d" pressure angle={s.pressure}/>]

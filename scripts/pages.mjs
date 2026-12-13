@@ -19,6 +19,8 @@ const hash=async name=>createHash('sha256').update(await readFile('dist/'+name))
 await writeFile('dist/index.html',`<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>澳門氣象站 · Macao Weather</title><meta name="description" content="澳門 17 站分區觀測地圖、天氣雷達、衛星雲圖、閃電定位、天氣預報和警告。資料來自澳門地球物理氣象局。">
+<link rel="preconnect" href="https://new-api.smg.gov.mo" crossorigin>
+<link rel="preconnect" href="https://www.dsmg.gov.mo" crossorigin>
 <link rel="icon" href="./favicon.svg"><link rel="stylesheet" href="./weather.css?v=${await hash('weather.css')}">
 <script defer src="./weather.js?v=${await hash('weather.js')}"></script></head>
 <body><div id="root">正在讀取澳門氣象資料…</div><noscript>請啟用 JavaScript 查看互動地圖。</noscript></body></html>\n`)

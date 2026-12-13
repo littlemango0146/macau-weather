@@ -1,6 +1,8 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown,CircleHelp,History} from 'lucide-react'
+import {thermal} from '../lib/insights'
+import {MiniRadar,Highlights,Trends} from './insights'
 import {Analysis,warmRadar} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
@@ -17,6 +19,7 @@ function dateText(time:string){const d=new Date(time.slice(0,10)+'T00:00:00Z');r
 function Hero({s,report,onSelect,stale}:{s:Station,report:Report,onSelect:(code:string)=>void,stale:boolean}){
  const ref=useRef<HTMLDetailsElement>(null)
  useEffect(()=>{const close=(e:PointerEvent)=>{if(ref.current&&!ref.current.contains(e.target as Node))ref.current.open=false};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
+ const {apparent,heat}=thermal(s)
  const showBrief=Math.abs(epoch(report.briefTime)-epoch(s.time))<7200000
  return <section className="hero">
  <div className="stationLine">
@@ -27,7 +30,7 @@ function Hero({s,report,onSelect,stale}:{s:Station,report:Report,onSelect:(code:
  <span>{dateText(s.time)}</span></div>
  <div className="readout"><a className="temp" href={'#stations?station='+s.code+'&layer=temp'} title="查看各站氣溫">{fmt(s.temp)}<sup>°C</sup></a>
  {showBrief&&report.weather&&<WeatherIcon code={report.icon} desc={report.weather} large/>}
- <div className="condition" title="天氣狀況取自全澳簡報，體感取自所選測站"><strong>{showBrief?report.weather:''}</strong><span>{s.feel?'體感'+s.feel:''}</span></div>
+ <div className="condition" title="陰涼處體感溫度依氣溫、濕度和風速估算"><strong>{showBrief?report.weather:''}</strong><span>{apparent!=null?'體感約 '+fmt(apparent)+'°C':s.feel}</span>{heat!=null&&<span>酷熱指數 {fmt(heat)}°C</span>}</div>
  </div>
  <div className="extremes"><span><ArrowUp/>最高 {fmt(s.hi)}°</span><span><ArrowDown/>最低 {fmt(s.lo)}°</span><span><Clock3/>{s.time.slice(11)} {stale?'記錄':'觀測'}</span></div>
  </section>
@@ -89,11 +92,7 @@ export default function Home(){
    connected(received);confirmWarnings(confirmed)
    return received
   }).catch(()=>{connected(false);confirmWarnings(false);return false})
-  const forecast=hourlyForecast().then(r=>{
-   setHours(old=>old&&old.issued>r.issued?old:r)
-   hoursStatus(Date.now()-epoch(r.issued)<28800000)
-  }).catch(()=>hoursStatus(false))
-  const [received]=await Promise.all([obs,forecast])
+  const received=await obs
   clock(Date.now());loading(false);attempt(true);lock.current=false
   if(manual){
    const time=current.current?.time
@@ -115,6 +114,27 @@ export default function Home(){
   window.addEventListener('pageshow',restored)
   return()=>{clearInterval(timer);window.removeEventListener('hashchange',hash);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);window.removeEventListener('pageshow',restored)}
  },[])
+ const forecastStamp=useRef({time:0,key:-1})
+ const [fetchingHours,fetching]=useState(true)
+ const forecastPage=tab===0||tab===2
+ useEffect(()=>{
+  if(!forecastPage)return
+  let alive=true
+  function load(){
+   if(document.hidden||forecastStamp.current.key===refreshKey&&Date.now()-forecastStamp.current.time<540000)return
+   fetching(true)
+   hourlyForecast().then(r=>{
+    if(!alive)return
+    forecastStamp.current={time:Date.now(),key:refreshKey}
+    setHours(old=>old&&old.issued>r.issued?old:r)
+    hoursStatus(Date.now()-epoch(r.issued)<28800000)
+   }).catch(()=>{if(alive)hoursStatus(false)}).finally(()=>{if(alive)fetching(false)})
+  }
+  load()
+  const timer=setInterval(load,60000)
+  document.addEventListener('visibilitychange',load)
+  return()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',load)}
+ },[forecastPage,refreshKey])
  const selected=report?.stations.find(x=>x.code===code&&x.temp!==null)??report?.stations.find(x=>x.temp!=null)
  function choose(c:string){station(c);save('station',c);if(tab!==0)location.hash='overview'}
  const ok=!!report&&online&&now>=epoch(report.time)-60000&&now-epoch(report.time)<2100000
@@ -124,7 +144,7 @@ export default function Home(){
  const today=local(now).slice(0,10)
  const description=report?.descDate===today?report.description:report?.days.find(d=>d.date===today)?.desc
  const status=!report?(busy?'同步中':'未能連線'):!ok?'暫存資料':tab===4?'測站 '+report.time.slice(11):<span>{report.time.slice(11)}<span className="readingAge">{age?age+' 分鐘前':'剛剛'}</span></span>
- const chart=hourly?<Chart now={now} failed={!hoursOK} data={hourly}/>:<div className="panel empty">{busy?'正在讀取逐小時預報…':'逐小時預報暫時無法使用'}</div>
+ const chart=hourly?<Chart now={now} failed={!hoursOK} data={hourly}/>:<div className="panel empty">{fetchingHours?'正在讀取逐小時預報…':'逐小時預報暫時無法使用'}</div>
  return <div className={'shell'+(dark?' dark':'')}>
  <header><div className="wrap head">
  <a className="brand" href="#overview"><img src="./favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
@@ -141,21 +161,22 @@ export default function Home(){
    <div><button onClick={()=>refresh(true)}>重新查詢</button><a href={source} target="_blank" rel="noreferrer">氣象局網站 ↗</a></div>
   </>}
  </section>}
- {tab!==4&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
+ {(tab!==4||mapQuery==="rain")&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
  {tab!==4&&ok&&attempted&&(!alertsOK||report.alerts.some(a=>!a.known))&&<div className="notice"><TriangleAlert size={18}/>部分或全部警告狀態未能確認，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
  {tab!==3&&active.length>0&&<a className="notice" href="#warnings"><Bell size={18}/>{active.map(a=>a.label).join('、')}警告生效中，點此查看詳情</a>}
  {tab===0&&selected&&report&&<>
- <Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
- <Metrics s={selected}/>
- <div className="grid"><div className="left">{chart}
- {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}</div>
- <Week report={report} today={today}/></div>
+ <div className="homeLead"><Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
+ <MiniRadar refreshKey={refreshKey}/><Metrics s={selected}/></div>
+ <Highlights report={report}/>
+ <div className="grid homeOutlook"><div className="homeColumn"><Trends s={selected} report={report} refreshKey={refreshKey}/>{chart}</div><div className="homeColumn"><Week report={report} today={today}/>
+ {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}</div></div>
+ <details className="method"><summary>體感、酷熱指數和露點如何計算？</summary>體感採用陰涼處表觀溫度公式，按本站氣溫、濕度及風速估算，未計入日曬。酷熱指數採用美國國家氣象局公式，僅在適用的高溫條件下顯示。露點優先採用氣象局讀數，缺值時以 Magnus 公式估算。估算值僅供參考，天氣警告以氣象局為準。</details>
  </>}
  {tab===1&&report&&selected&&<Stations key={mapQuery} query={mapQuery} report={report} select={choose} initial={selected.code} refreshKey={refreshKey}/>}
  {tab===2&&<div className="forecastPage">{report?<Week full report={report} today={today}/>:<div className="panel empty">{busy?'正在讀取七日預報…':'七日預報暫時無法使用'}</div>}{chart}</div>}
- {tab===4&&<Analysis refreshKey={refreshKey}/>}
+ {tab===4&&<Analysis rain={mapQuery==="rain"} report={report} refreshKey={refreshKey}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}
  </main>
- <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4?<span>圖源見各圖說明　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4&&mapQuery!=='rain'?<span>圖源見各圖說明　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
  {toast&&<div role="status" className="toast">{toast}</div>}</div>
 }

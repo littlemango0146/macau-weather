@@ -4,6 +4,8 @@ import {Radar,Satellite,Zap,CloudRainWind,ChevronLeft,ChevronRight,Play,Pause,Ma
 import {products,initialIndex,type Album,type Albums,type Group} from '../lib/imagery'
 import {epoch,local} from '../lib/weather'
 import {radar,cloud,fetchImages,preload} from '../lib/remote-images'
+import {RainMonitor} from './insights'
+import type {Report} from '../lib/weather'
 import {Picture} from './regional'
 import './analysis.css'
 
@@ -47,7 +49,7 @@ function warmGroup(group:Group){
   }
  }).catch(()=>{})
 }
-export function Analysis({refreshKey}:{refreshKey:number}){
+export function Analysis({refreshKey,report,rain}:{refreshKey:number,report:Report|null,rain:boolean}){
  const [group,select]=useState<Group>('radarMap'),[variant,change]=useState(0)
  const [fallback,setFallback]=useState(false)
  const switchTo=(i:number)=>{change(i);setFallback(false)}
@@ -55,10 +57,10 @@ export function Analysis({refreshKey}:{refreshKey:number}){
  const [,title,hint]=info[group][variant]
  return <section className="analysis">
   <div className="anaTitle"><h2><Layers/>天氣分析</h2>
-   <div className="anaTabs" role="group" aria-label="分析類別">{groups.map(g=><button key={g.key} onPointerEnter={()=>warmGroup(g.key)} onFocus={()=>warmGroup(g.key)} aria-pressed={group===g.key} onClick={()=>{if(group!==g.key){select(g.key);switchTo(0)}}}><g.icon size={18}/>{g.label}</button>)}</div>
+   <div className="anaTabs" role="group" aria-label="分析類別">{groups.map(g=><button key={g.key} onPointerEnter={()=>warmGroup(g.key)} onFocus={()=>warmGroup(g.key)} aria-pressed={!rain&&group===g.key} onClick={()=>{if(rain)location.hash='analysis';if(rain||group!==g.key){select(g.key);switchTo(0)}}}><g.icon size={18}/>{g.label}</button>)}<button aria-pressed={rain} onClick={()=>{setFallback(false);location.hash='analysis?rain'}}><CloudRainWind size={18}/>降雨監測</button></div>
   </div>
   {fallback&&<p role="status" className="anaNote">新圖源暫時無法載入，已切換至澳門氣象局原圖。</p>}
-  <Viewer key={id} fallback={()=>{setFallback(true);change(1)}} {...{id,group,title,hint,refreshKey}} variants={<div className="anaSwitch" role="group" aria-label="圖像種類">{info[group].map(([name],i)=><button key={name} onClick={()=>switchTo(i)} aria-pressed={i===variant}>{name}</button>)}</div>}/>
+  {rain?(report?<RainMonitor {...{report,refreshKey}}/>:<div className="panel empty">尚未取得測站資料，請稍後重新整理。</div>):<Viewer key={id} fallback={()=>{setFallback(true);change(1)}} {...{id,group,title,hint,refreshKey}} variants={<div className="anaSwitch" role="group" aria-label="圖像種類">{info[group].map(([name],i)=><button key={name} onClick={()=>switchTo(i)} aria-pressed={i===variant}>{name}</button>)}</div>}/>}
  </section>
 }
 
