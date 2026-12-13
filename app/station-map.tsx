@@ -5,6 +5,7 @@ import {series,type History} from '../lib/history'
 import {bureau,readJSON} from '../lib/live'
 import coords from '../lib/stations.json'
 import {fmt} from './visuals'
+import {CompareHistory} from './compare-history'
 import './station-map.css'
 
 const layers=[['wind','風速','km/h',[10,20,30,40]],['gust','陣風','km/h',[15,30,45,60]],['temp','氣溫','°C',[15,20,25,30]],['rh','濕度','%',[50,65,80,90]],['rain','小時雨量','mm',[0.1,5,15,30]],['total','累積雨量','mm',[0.1,10,30,60]],['pressure','氣壓','hPa',[995,1005,1015,1025]]] as const
@@ -134,27 +135,27 @@ function Markers({rows,selected,onPick,layer}:{rows:Station[],selected:Station,o
  <div className="legend"><strong>{title} ({unit})</strong><div>{[...colors,'#768698'].map((col,i)=><span key={i}><i style={{background:col}}/>{i===5?'缺測':i===0?'＜'+limits[0]:i===4?'≥'+limits[3]:limits[i-1]+'–'+limits[i]}</span>)}</div></div>
  </div>
 }
-function HistoryChart({s,metric,data}:{s:Station,metric:Key,data:History|null}){
+function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,data:History|null}){
  const [active,focus]=useState<number|null>(null)
  const available=data?.[s.code]
- const key=metric!=='gust'&&metric!=='total'&&s[metric]!=null?metric:metric==='total'&&s.rain!=null?'rain':'wind'
+ const key=metric==='gust'?'wind':metric==='total'?'rain':metric
  const [,name,unit]=layers.find(l=>l[0]===key)!
  const records=available?.[key]||[]
  const values=records.map(r=>r[1]).filter((v):v is number=>v!=null)
  const end=records.at(-1)?.[0]
- if(!end||!values.length||Math.abs(epoch(end)-epoch(s.time))>7200000)return <div className="plotMessage">{data?'暫無近期'+name+'記錄':'正在讀取觀測記錄…'}</div>
+ if(!data||!end||!Number.isFinite(epoch(end))||!values.length||Math.abs(epoch(end)-epoch(s.time))>7200000)return <div className="plotMessage">{data?'暫無近期'+name+'記錄':'正在讀取觀測記錄…'}</div>
  const max=Math.max(...values),min=key==='rain'?0:Math.min(...values)
  const n=records.length-1,delta=max-min||1
  const pts=records.map(([,v],i)=>[300*i/Math.max(1,n),v===null?null:84-(v-min)/delta*70])
  const path=pts.map(([x,y],i)=>y===null?'':(i&&pts[i-1][1]!=null?'L':'M')+x+' '+y).join(' ')
  const ind=active!=null&&records[active]?active:null
  return <div className="recordPlot">
- <div><strong><ChartSpline size={17}/>過去 24 小時{key==='rain'?'逐時雨量':name}</strong><span>{unit}</span></div>
+ <div><strong><ChartSpline size={17}/>過去 24 小時{key==='rain'?'逐時雨量':name}</strong><CompareHistory selected={s} stations={all} data={data} field={key} label={name} unit={unit}/></div>
  <div className="traces" tabIndex={0} role="slider" aria-label={'過去24小時'+name} aria-valuemin={0} aria-valuemax={n} aria-valuenow={ind??n} aria-valuetext={records[ind??n][0]+' '+fmt(records[ind??n][1])+unit}
  onKeyDown={e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){focus(clamp((ind??n)+(e.key==='ArrowRight'?1:-1),0,n));e.preventDefault()}if(e.key==='Escape')focus(null)}}
  onPointerMove={e=>{const box=e.currentTarget.getBoundingClientRect();focus(clamp(Math.round(n*(e.clientX-box.left)/box.width),0,n))}}
  onPointerDown={e=>{const box=e.currentTarget.getBoundingClientRect();focus(clamp(Math.round(n*(e.clientX-box.left)/box.width),0,n))}}
- onBlur={()=>focus(null)} onPointerLeave={()=>focus(null)}>
+ onBlur={()=>focus(null)} onPointerLeave={e=>{if(e.pointerType==='mouse')focus(null)}}>
  <svg width="100%" height="100%" viewBox="0 0 300 88" preserveAspectRatio="none">
  <defs><linearGradient id="recordFill" x2="0" y2="1"><stop stopColor="#2789ff" stopOpacity=".25"/><stop offset="1" stopColor="#2789ff" stopOpacity=".03"/></linearGradient></defs>
  {[14,49,84].map(y=><path key={y} d={'M0 '+y+'h300'} stroke="var(--line)" strokeDasharray="4 3"/>)}
@@ -167,10 +168,15 @@ function HistoryChart({s,metric,data}:{s:Station,metric:Key,data:History|null}){
  <div><span>{records[0][0].slice(11)}</span><span>{fmt(Math.min(...values))} – {fmt(max)} {unit}</span><span>{end.slice(11)}</span></div>
  </div>
 }
-export function StationMap({rows,selected,onPick,onOpen,time,refreshKey}:{refreshKey:number,rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
- const [metric,layer]=useState<Key>('wind'),[history,setHistory]=useState<History|null>(null)
+export function StationMap({rows,selected,onPick,onOpen,time,refreshKey,initialLayer,allStations}:{initialLayer:string|null,allStations:Station[],refreshKey:number,rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
+ const [metric,layer]=useState<Key>(layers.find(([k])=>k===initialLayer)?.[0]??'wind'),[history,setHistory]=useState<History|null>(null)
  const s=selected
  const coords=geo[s.code]
+ useEffect(()=>{
+  if(location.hash.split('?')[0]==='#stations'){
+   window.history.replaceState(window.history.state,'','#stations?station='+s.code+'&layer='+metric)
+  }
+ },[s.code,metric])
  const [key,label,unit]=layers.find(x=>x[0]===metric)!
  useEffect(()=>{
   let alive=true
@@ -204,7 +210,7 @@ export function StationMap({rows,selected,onPick,onOpen,time,refreshKey}:{refres
  </div>
  <div className="readings">{layers.filter(l=>l[0]!==key&&(s.region!=='橋樑'||s[l[0]]!=null)).map(([k,t,u])=><button key={k} onClick={()=>layer(k)}><span>{t}</span><strong>{fmt(s[k],k==='rh'?0:1)} <small>{u}</small></strong></button>)}</div>
  {s.region==='橋樑'&&<div className="bridgeInfo"><Wind size={19}/>橋樑站提供風向、風速及陣風。</div>}
- <HistoryChart key={s.code+metric} data={history} s={s} metric={metric}/>
+ <HistoryChart all={allStations} key={s.code+metric} data={history} s={s} metric={metric}/>
  {s.temp!=null?<button className="openSite" onClick={()=>onOpen(s.code)}>在天氣總覽查看本站</button>:<button className="openSite" onClick={()=>layer(key==='wind'?'gust':'wind')}>{key==='wind'?'查看各站陣風':'查看各站風速'}</button>}
  </aside></div>
 }

@@ -1,0 +1,45 @@
+.inspectHistory,.exportSeries,.comparePicker,.compareTools,.compareStamp,.closeCompare{display:flex;align-items:center;gap:6px}
+.inspectHistory,.exportSeries,.compareStamp button{color:var(--accent);font-size:.875rem;min-height:34px;font-weight:600}
+.inspectHistory:hover,.exportSeries:hover,.compareStamp button:enabled:hover{text-decoration:underline}
+.comparison{--compareB:#d66714;--compareC:#0a947f;padding:0;border:none;border-radius:20px;background:var(--panel);color:var(--ink);width:min(870px,96vw);max-width:96vw;max-height:92dvh;overscroll-behavior:contain}
+.dark .comparison{--compareB:#ffab65;--compareC:#45d5ad}
+.comparison::backdrop{background:#071d3b99}
+.comparisonBody{padding:22px 30px}
+.closeCompare{justify-content:center;width:36px;height:36px;color:var(--text);border-radius:50%;background:var(--bg)}
+.compareTools,.compareStamp{justify-content:space-between;margin:16px 0}
+.exportSeries{padding:0 10px}
+.compareLegend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px}
+.compareLegend>div{padding:12px 16px}
+.compareLegend>div+div{border-left:1px solid var(--line)}
+.comparePicker{font-size:.95rem;color:var(--text);min-height:34px}
+.comparePicker i{flex:none;width:10px;height:10px;border-radius:50%}
+.comparePicker select{font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:7px;min-width:0;padding:6px 4px;max-width:100%;cursor:pointer}
+.compareReadout{font-size:1.55rem;font-weight:650;margin-top:5px}
+.compareReadout small,.compareStamp,.compareHelp{color:var(--soft);font-size:.88rem;font-weight:400}
+.compareStamp{margin-bottom:20px}
+.compareStamp button:disabled{opacity:.5;cursor:default}
+.compareGraph{height:clamp(145px,29vh,275px);position:relative;margin:0 18px 42px 58px;touch-action:pan-y;cursor:crosshair;user-select:none}
+.compareGraph svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+.compareGraph:focus-visible{outline:2px solid var(--accent)}
+.compareRule,.compareTick{position:absolute;color:var(--soft);font-size:.8rem}
+.compareRule{border-top:1px dashed var(--line);width:100%}
+.compareRule span{position:absolute;right:calc(100% + 10px);transform:translateY(-50%)}
+.compareTick{top:calc(100% + 10px);transform:translateX(-50%)}
+.compareCursor{position:absolute;width:1px;top:0;bottom:0;background:var(--soft)}
+.compareCursor i{position:absolute;transform:translate(-50%,-50%);border:2px solid var(--panel);border-radius:50%;width:11px;height:11px}
+.compareHelp{border-top:1px solid var(--line);padding-top:14px;line-height:1.65}
+@media(max-width:650px){
+ .comparisonBody{padding:14px}
+ .compareLegend{display:block}
+ .compareLegend>div{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;gap:6px}
+ .compareLegend>div+div{border-left:none;border-top:1px solid var(--line)}
+ .comparePicker,.compareReadout small,.compareStamp,.compareHelp{font-size:.82rem}
+ .comparePicker{min-width:0}
+ .compareReadout{white-space:nowrap;margin:0;font-size:1.07rem}
+ .compareTools,.compareStamp{margin:10px 0}
+ .exportSeries{padding:0 2px}
+ .compareGraph{height:clamp(138px,24vh,240px);margin:17px 17px 39px 47px}
+ .compareTick,.compareRule{font-size:.72rem}
+ .compareRule span{right:calc(100% + 5px)}
+ .compareTick:nth-last-child(2),.compareTick:nth-last-child(4){display:none}
+}

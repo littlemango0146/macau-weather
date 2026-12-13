@@ -25,15 +25,16 @@ function Hero({s,report,onSelect,stale}:{s:Station,report:Report,onSelect:(code:
  <div className="menu">{report.stations.filter(x=>x.temp!=null).map(x=><button key={x.code} aria-label={x.region+x.name} aria-pressed={x.code===s.code} onClick={()=>{onSelect(x.code);if(ref.current)ref.current.open=false}}><small>{x.region}</small>{x.name}{s.code===x.code&&<Check size={16}/>}</button>)}</div>
  </details>
  <span>{dateText(s.time)}</span></div>
- <div className="readout"><div className="temp">{fmt(s.temp)}<sup>°C</sup></div>
+ <div className="readout"><a className="temp" href={'#stations?station='+s.code+'&layer=temp'} title="查看各站氣溫">{fmt(s.temp)}<sup>°C</sup></a>
  {showBrief&&report.weather&&<WeatherIcon code={report.icon} desc={report.weather} large/>}
  <div className="condition" title="天氣狀況取自全澳簡報，體感取自所選測站"><strong>{showBrief?report.weather:''}</strong><span>{s.feel?'體感'+s.feel:''}</span></div>
  </div>
  <div className="extremes"><span><ArrowUp/>最高 {fmt(s.hi)}°</span><span><ArrowDown/>最低 {fmt(s.lo)}°</span><span><Clock3/>{s.time.slice(11)} {stale?'記錄':'觀測'}</span></div>
  </section>
 }
-function Stations({report,select,initial,refreshKey}:{refreshKey:number,report:Report,select:(code:string)=>void,initial:string}){
- const [chosen,pick]=useState(initial)
+function Stations({report,select,initial,refreshKey,query}:{query:string,refreshKey:number,report:Report,select:(code:string)=>void,initial:string}){
+ const params=new URLSearchParams(query)
+ const [chosen,pick]=useState(params.get('station')||initial)
  const top=useRef<HTMLDivElement>(null)
  const geo:Record<string,number[]>=positions
 
@@ -45,7 +46,7 @@ function Stations({report,select,initial,refreshKey}:{refreshKey:number,report:R
  return <div ref={top} className="stationsPage"><div className="sectionHead"><h2><RadioTower/>分區觀測<small>{rows.filter(x=>geo[x.code]).length} 個站點</small></h2>
  <button className="download" onClick={()=>download('澳門各區觀測_'+report.time.slice(0,10),[['測站','分區','經度','緯度','觀測時間','風向',...cols.map(c=>c[1])],...rows.map(r=>[r.name,r.region,...(geo[r.code]||[null,null]),r.time,r.dir,...cols.map(c=>r[c[0]])])])}><Download size={17}/>匯出 CSV</button></div>
  <div className="groups">{['全部',...regions].map(g=><button key={g} aria-pressed={g===group} onClick={()=>filter(g)}>{g}</button>)}</div>
- {selected&&<StationMap rows={rows} selected={selected} onPick={pick} onOpen={select} time={report.time} refreshKey={refreshKey}/>}
+ {selected&&<StationMap initialLayer={params.get('layer')} allStations={report.stations} rows={rows} selected={selected} onPick={pick} onOpen={select} time={report.time} refreshKey={refreshKey}/>}
  <section className="panel all"><h2>測站數據比較</h2><div className="scroll"><table><thead><tr><th>測站</th><th>風向</th>{cols.map(([key,title])=><th key={key}><button onClick={()=>order({key,ascending:sort?.key===key?!sort.ascending:false})}>{title}{sort?.key===key?(sort.ascending?<ArrowUp/>:<ArrowDown/>):<ArrowUpDown/>}</button></th>)}<th>觀測時間</th></tr></thead>
  <tbody>{rows.map(s=><tr key={s.code} className={s.code===selected?.code?'currentRow':''} onClick={()=>{pick(s.code);top.current?.scrollIntoView({block:'start'})}}><td><button>{s.name}</button></td><td>{s.dir||'—'}</td>{cols.map(([k])=><td key={k}>{fmt(s[k],k==='rh'?0:1)}</td>)}<td>{s.time.slice(11)}</td></tr>)}</tbody></table></div>
  <p className="note">點選站名可在地圖查看測站詳情。累積雨量由當日零時起計，氣壓為海平面氣壓。「—」表示該站沒有提供數據。</p></section></div>
@@ -63,6 +64,7 @@ function Alerts({report,ok}:{report:Report,ok:boolean}){
  <p className="note">此頁涵蓋以上五類警告。所有警告及最新防災資訊請以<a href={source} target="_blank" rel="noreferrer">氣象局官方公布</a>為準。</p></section>
 }
 export default function Home(){
+ const [mapQuery,mapLink]=useState('')
  const [refreshKey,reload]=useState(0)
  const [tab,setTab]=useState(0),[code,station]=useState('TG'),[dark,theme]=useState(false)
  const [report,setReport]=useState<TimedReport|null>(null),[hourly,setHours]=useState<Hourly|null>(null)
@@ -100,7 +102,7 @@ export default function Home(){
   }
  }
  useEffect(()=>{
-  const hash=()=>{setTab(Math.max(0,hashes.indexOf(location.hash.slice(1))));window.scrollTo(0,0)}
+  const hash=()=>{const [page,q='']=location.hash.slice(1).split('?');mapLink(q);setTab(Math.max(0,hashes.indexOf(page)));window.scrollTo(0,0)}
   hash();window.addEventListener('hashchange',hash)
   theme(stored('theme')==='dark');station(stored('station')||'TG')
   clock(Date.now());refresh()
@@ -121,7 +123,7 @@ export default function Home(){
  const active=alertsOK?report.alerts.filter(a=>a.active):[]
  const today=local(now).slice(0,10)
  const description=report?.descDate===today?report.description:report?.days.find(d=>d.date===today)?.desc
- const status=!report?(busy?'同步中':'未能連線'):!ok?'暫存資料':tab===4?'測站 '+report.time.slice(11):report.time.slice(11)+' · '+(age?age+' 分鐘前':'剛剛')
+ const status=!report?(busy?'同步中':'未能連線'):!ok?'暫存資料':tab===4?'測站 '+report.time.slice(11):<span>{report.time.slice(11)}<span className="readingAge">{age?age+' 分鐘前':'剛剛'}</span></span>
  const chart=hourly?<Chart now={now} failed={!hoursOK} data={hourly}/>:<div className="panel empty">{busy?'正在讀取逐小時預報…':'逐小時預報暫時無法使用'}</div>
  return <div className={'shell'+(dark?' dark':'')}>
  <header><div className="wrap head">
@@ -149,7 +151,7 @@ export default function Home(){
  {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}</div>
  <Week report={report} today={today}/></div>
  </>}
- {tab===1&&report&&selected&&<Stations report={report} select={choose} initial={selected.code} refreshKey={refreshKey}/>}
+ {tab===1&&report&&selected&&<Stations key={mapQuery} query={mapQuery} report={report} select={choose} initial={selected.code} refreshKey={refreshKey}/>}
  {tab===2&&<div className="forecastPage">{report?<Week full report={report} today={today}/>:<div className="panel empty">{busy?'正在讀取七日預報…':'七日預報暫時無法使用'}</div>}{chart}</div>}
  {tab===4&&<Analysis refreshKey={refreshKey}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}

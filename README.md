@@ -4,6 +4,14 @@
 
 [開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [網站發佈記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
 
+## 分區觀測與歷史比較
+
+從天氣總覽點選氣溫、濕度、風速、每小時雨量或海平面氣壓，即可在地圖查看相同測站和圖層。網址會跟着選擇變更，可直接分享，例如[大潭山小時雨量](https://littlemango0146.github.io/macau-weather/#stations?station=TG&layer=rain)。
+
+在測站詳情的「過去 24 小時」圖表點選「放大比較」，可保留本站並自選另外兩站，比較 6、12 或 24 小時的走勢。拖動、點按或按左右鍵查看同一時刻的數值。CSV 按所選時段及測站匯出，採澳門時間。逐時雨量每小時一筆，其他曲線每 5 分鐘一筆。沒有資料的位置保留空白。歷史記錄的截止時間可能早於即時讀數。
+
+警告判讀會優先檢查氣象局的取消指令，已取消的公告顯示公告時間，不再計入生效數量。狀態未明時請以氣象局公布為準。
+
 ## [天氣分析](https://littlemango0146.github.io/macau-weather/#analysis)
 
 分析頁直接向澳門地球物理氣象局讀取圖集，開啟時及前景每兩分鐘檢查新圖。右上角的測站時間與圖像各自更新。可拖動時間軸、逐張切換、以 0.5、1 或 2 倍速度播放、放大及開啟原圖。
