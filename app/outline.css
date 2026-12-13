@@ -31,14 +31,14 @@
  .plainMap .mapTools{top:7px;right:7px}
  .plainMap .mapTools button{width:30px;height:31px}
 }
-@media(max-width:415px){.mapStyleRow svg{display:none}}
+.mapStyleRow:not(.withTemps)>span{display:flex;width:100%;justify-content:space-between}
 .layerBar button:disabled{opacity:.42;cursor:default}
 .layerBar button:disabled:hover{background:none;color:var(--text)}
 .mapShell{container-type:inline-size}
 .mapShell:not(.wideMap){position:relative}
 .mapStyleRow .tempMode button{padding-inline:10px}
 .thermal b{display:none}
-@container(max-width:620px){
+@container(max-width:440px){
  .withTemps{flex-wrap:wrap}
  .mapStyleRow .tempMode{width:100%;order:3}
  .tempMode button{flex:1;justify-content:center}

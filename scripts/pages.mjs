@@ -3,7 +3,7 @@ import {cp,mkdir,readFile,writeFile,rm} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 await rm('dist',{recursive:true,force:true})
 await mkdir('dist',{recursive:true})
-for(const file of ['favicon.svg','macau.webp','macao-map.webp'])await cp('public/'+file,'dist/'+file)
+for(const file of ['favicon.svg','macau.webp'])await cp('public/'+file,'dist/'+file)
 await build({
  stdin:{contents:`import './app/globals.css'
  import {createRoot} from 'react-dom/client'
