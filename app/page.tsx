@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown,CircleHelp,History} from 'lucide-react'
 import {thermal} from '../lib/insights'
-import {MiniRadar,Highlights,Trends} from './insights'
+import {MiniRadar,Highlights} from './insights'
 import {Analysis,warmRadar} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
@@ -168,8 +168,8 @@ export default function Home(){
  <div className="homeLead"><Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
  <MiniRadar refreshKey={refreshKey}/><Metrics s={selected}/></div>
  <Highlights report={report}/>
- <div className="grid homeOutlook"><div className="homeColumn"><Trends s={selected} report={report} refreshKey={refreshKey}/>{chart}</div><div className="homeColumn"><Week report={report} today={today}/>
- {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}</div></div>
+ <div className="grid homeOutlook">{chart}<Week report={report} today={today}/></div>
+ {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}
  <details className="method"><summary>體感、酷熱指數和露點如何計算？</summary>體感採用陰涼處表觀溫度公式，按本站氣溫、濕度及風速估算，未計入日曬。酷熱指數採用美國國家氣象局公式，僅在適用的高溫條件下顯示。露點優先採用氣象局讀數，缺值時以 Magnus 公式估算。估算值僅供參考，天氣警告以氣象局為準。</details>
  </>}
  {tab===1&&report&&selected&&<Stations key={mapQuery} query={mapQuery} report={report} select={choose} initial={selected.code} refreshKey={refreshKey}/>}

@@ -1,9 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight,CloudRain,ChartSpline,RadioTower,Download} from 'lucide-react'
-import {epoch,local,type Station,type Report} from '../lib/weather'
+import {ArrowUpRight,CloudRain,RadioTower,Download} from 'lucide-react'
+import {epoch,local,type Report} from '../lib/weather'
 import {rainSum} from '../lib/insights'
 import {useSeries} from './use-series'
-import {HistoryChart} from './station-map'
 import {fmt} from './visuals'
 import {download} from './forecast'
 import {radar,fetchImages} from '../lib/remote-images'
@@ -42,7 +41,6 @@ export function RainMonitor({report,refreshKey}:Props){
  </section>
 }
 
-const fields=[['temp','氣溫','°C'],['rh','相對濕度','百分點'],['wind','風速','km/h'],['pressure','氣壓','hPa']] as const
 const peaks=[['temp','最高氣溫','°C',1],['temp','最低氣溫','°C',-1],['gust','最大陣風','km/h',1],['rain','最高小時雨量','mm',1]] as const
 export function Highlights({report}:{report:Report}){
  return <section className="panel peaks"><div className="sectionHead"><h2><RadioTower/>全澳測站速覽</h2><a className="moreWeather" href="#analysis?rain">降雨監測 ›</a></div>
@@ -55,27 +53,6 @@ export function Highlights({report}:{report:Report}){
   </a>
  })}</div></section>
 }
-export function Trends({s,report,refreshKey}:Props&{s:Station}){
- const history=useSeries(report.time,refreshKey)
- const [metric,set]=useState<typeof fields[number][0]>('temp')
- const previous=local(epoch(s.time)-3600000)
- const changes=fields.map(([key,name,unit])=>{
-  const old=history?.[s.code]?.[key]?.find(([t])=>t===previous)?.[1]
-  const value=s[key]
-  const delta=old==null||value==null?null:Math.round((value-old)*10)/10
-  return {key,name,unit,delta}
- })
- const summary=changes.filter(c=>c.delta!==null&&c.delta!==0).map(c=>c.name+(c.delta!>0?'上升':'下降')+' '+Math.abs(c.delta!)+' '+c.unit)
- return <section className="panel trends">
-  <div className="sectionHead"><h2><ChartSpline/>{s.name} · 一小時變化</h2><small>{previous.slice(11)} – {s.time.slice(11,16)}</small></div>
-  <div className="deltaTabs">{changes.map(({key,name,unit,delta})=><button key={key} aria-pressed={key===metric} onClick={()=>set(key)}>
-   {name}<b>{delta===null?'—':(delta>0?'+':'')+fmt(delta,key==='rh'?0:1)}</b><small>{unit}</small>
-  </button>)}</div>
-  <p>{!history?'正在讀取歷史觀測…':summary.length?summary.join('，')+'。':changes.some(c=>c.delta!=null)?'可比較的讀數均維持不變。':'暫無同站一小時前的記錄。'}</p>
-  <HistoryChart key={s.code+metric} s={s} all={report.stations} metric={metric} data={history}/>
- </section>
-}
-
 export function MiniRadar({refreshKey}:{refreshKey:number}){
  const [frame,set]=useState<Frame>(),[loaded,show]=useState(''),[error,fail]=useState(false)
  const ref=useRef<HTMLAnchorElement>(null)

@@ -109,7 +109,7 @@ function Markers({rows,selected,onPick,layer,reading,chooseReading}:{reading:Rea
  </div></div>:<div className="legend"><strong>{title} ({unit})</strong><div>{[...colors,'#697889'].map((col,i)=><span key={i}><i style={{background:col}}/>{i===5?'缺測':i===0?'＜'+limits[0]:i===4?'≥'+limits[3]:limits[i-1]+'–'+limits[i]}</span>)}</div></div>}
  </div>
 }
-export function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,data:History|null}){
+function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,data:History|null}){
  const [active,focus]=useState<number|null>(null)
  const available=data?.[s.code]
  const key=metric==='gust'?'wind':metric==='total'?'rain':metric
