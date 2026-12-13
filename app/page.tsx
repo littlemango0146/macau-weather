@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown} from 'lucide-react'
+import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown,CircleHelp,History} from 'lucide-react'
 import {Analysis} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
@@ -52,7 +52,14 @@ function Stations({report,select,initial,refreshKey}:{refreshKey:number,report:R
 }
 function Alerts({report,ok}:{report:Report,ok:boolean}){
  return <section className="panel alerts"><div className="sectionHead"><h2><Bell/>天氣警告</h2>{ok&&<span className="date">{bulletinTime(report)+' 綜合報告'}</span>}</div>
- {report.alerts.map(a=><div key={a.label} className={'alert '+(ok&&a.active?'warn':'')}><div><strong>{a.label}</strong>{!ok||!a.known?<span>未能確認</span>:a.active?<span><TriangleAlert/>生效中</span>:<span><ShieldCheck/>未生效</span>}</div>{ok&&a.active&&<p>{a.desc} {a.issued}</p>}</div>)}
+ {[...report.alerts].sort((a,b)=>ok?Number(b.active)-Number(a.active):0).map(a=>{
+   const known=ok&&a.known,active=known&&a.active,cancelled=known&&a.cancelled
+   return <div key={a.label} className={'alert '+(active?'warn':'')}>
+    <div><strong>{a.label}</strong>
+    {!known?<span className="unknown"><CircleHelp/>未能確認</span>:active?<span><TriangleAlert/>生效中</span>:cancelled?<span><History/>已取消</span>:<span><ShieldCheck/>未生效</span>}</div>
+    {(active||cancelled)&&<>{a.desc&&<p>{a.desc}</p>}{a.issued&&<small>公告時間　{a.issued}</small>}</>}
+   </div>
+ })}
  <p className="note">此頁涵蓋以上五類警告。所有警告及最新防災資訊請以<a href={source} target="_blank" rel="noreferrer">氣象局官方公布</a>為準。</p></section>
 }
 export default function Home(){
@@ -133,7 +140,7 @@ export default function Home(){
   </>}
  </section>}
  {tab!==4&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
- {tab!==4&&ok&&attempted&&!alertsOK&&<div className="notice"><TriangleAlert size={18}/>警告資料未同步，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
+ {tab!==4&&ok&&attempted&&(!alertsOK||report.alerts.some(a=>!a.known))&&<div className="notice"><TriangleAlert size={18}/>部分或全部警告狀態未能確認，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
  {tab!==3&&active.length>0&&<a className="notice" href="#warnings"><Bell size={18}/>{active.map(a=>a.label).join('、')}警告生效中，點此查看詳情</a>}
  {tab===0&&selected&&report&&<>
  <Hero s={selected} report={report} onSelect={choose} stale={!ok}/>

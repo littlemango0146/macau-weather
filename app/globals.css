@@ -221,3 +221,7 @@ footer a:hover,td button:hover,.note a:hover{text-decoration:underline}
 @media(max-width:405px){.controls .state{max-width:76px;white-space:normal;line-height:1.3}.state:before{flex:none}.controls button:last-child{margin-left:1px}}
 
 @media(max-width:460px){nav a{font-size:clamp(.77rem,3.55vw,.92rem)}nav em{top:0;right:-6px;font-size:.67rem;line-height:14px;width:14px}}
+.alert small{display:block;color:var(--soft);margin-top:7px}
+.alert p{white-space:pre-line}
+.alert .unknown svg{color:inherit}
+.alerts .sectionHead{flex-wrap:wrap}
