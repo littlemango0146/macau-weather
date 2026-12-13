@@ -1,9 +1,11 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {Radar,Satellite,Zap,CloudRainWind,ChevronLeft,ChevronRight,Play,Pause,Maximize2,ExternalLink,BookOpen,RefreshCw,X,Clock3,Layers} from 'lucide-react'
+import {ChartSpline,Radar,Satellite,Zap,CloudRainWind,ChevronLeft,ChevronRight,Play,Pause,Maximize2,ExternalLink,BookOpen,RefreshCw,X,Clock3,Layers} from 'lucide-react'
 import {products,initialIndex,type Album,type Albums,type Group} from '../lib/imagery'
 import {epoch,local} from '../lib/weather'
 import {radar,cloud,fetchImages,preload} from '../lib/remote-images'
+import {Upper,Models} from './forecast-lab'
+import {RadarZoom} from './radar-zoom'
 import {RainMonitor} from './insights'
 import type {Report} from '../lib/weather'
 import {Picture} from './regional'
@@ -17,7 +19,7 @@ const groups=[
 ] as const
 const info={
  radarMap:[
-  ['珠三角','珠三角雷達回波','藍色代表較弱回波，黃色至紅色代表較強回波。dBZ 是雷達反射率，不能直接讀作每小時雨量。部分地區可能缺少雷達覆蓋，可切換至澳門氣象局原圖核對。'],
+  ['珠三角','珠三角雷達回波','點選地圖量度與澳門的直線距離。按 ＋ 或雙擊放大後可拖動地圖，播放時保留視野。藍色代表較弱回波，黃色至紅色代表較強回波。dBZ 是雷達反射率，不能直接讀作每小時雨量。部分地區可能缺少雷達覆蓋，可切換至澳門氣象局原圖核對。'],
   ['120 km','珠江口近距離雷達','留意澳門附近的雨帶，播放連續圖像可比較雨區移動方向。右側色標是雷達估算的降雨強度（mm/h），與地面雨量站的累積雨量不同。'],
   ['240 km','華南廣域雷達','先在廣域圖找出較遠的雨帶，再切換至 120 km 追蹤珠江口附近的變化。顏色對應右側降雨強度色標。']
  ],
@@ -49,7 +51,8 @@ function warmGroup(group:Group){
   }
  }).catch(()=>{})
 }
-export function Analysis({refreshKey,report,rain}:{refreshKey:number,report:Report|null,rain:boolean}){
+export function Analysis({refreshKey,report,view}:{refreshKey:number,report:Report|null,view:string}){
+ const rain=view==='rain',upper=view==='upper',models=view==='models',extra=rain||upper||models
  const [group,select]=useState<Group>('radarMap'),[variant,change]=useState(0)
  const [fallback,setFallback]=useState(false)
  const switchTo=(i:number)=>{change(i);setFallback(false)}
@@ -57,10 +60,12 @@ export function Analysis({refreshKey,report,rain}:{refreshKey:number,report:Repo
  const [,title,hint]=info[group][variant]
  return <section className="analysis">
   <div className="anaTitle"><h2><Layers/>天氣分析</h2>
-   <div className="anaTabs" role="group" aria-label="分析類別">{groups.map(g=><button key={g.key} onPointerEnter={()=>warmGroup(g.key)} onFocus={()=>warmGroup(g.key)} aria-pressed={!rain&&group===g.key} onClick={()=>{if(rain)location.hash='analysis';if(rain||group!==g.key){select(g.key);switchTo(0)}}}><g.icon size={18}/>{g.label}</button>)}<button aria-pressed={rain} onClick={()=>{setFallback(false);location.hash='analysis?rain'}}><CloudRainWind size={18}/>降雨監測</button></div>
+   <div className="anaTabs" role="group" aria-label="分析類別">{groups.map(g=><button key={g.key} onPointerEnter={()=>warmGroup(g.key)} onFocus={()=>warmGroup(g.key)} aria-pressed={!extra&&group===g.key} onClick={()=>{if(extra)location.hash='analysis';if(extra||group!==g.key){select(g.key);switchTo(0)}}}><g.icon size={18}/>{g.label}</button>)}<button aria-pressed={rain} onClick={()=>{setFallback(false);location.hash='analysis?rain'}}><CloudRainWind size={18}/>降雨監測</button>
+    <button aria-pressed={upper} onClick={()=>{setFallback(false);location.hash='analysis?upper'}}><Layers size={18}/>高空天氣圖</button>
+    <button aria-pressed={models} onClick={()=>{setFallback(false);location.hash='analysis?models'}}><ChartSpline size={18}/>數值預報</button></div>
   </div>
-  {fallback&&<p role="status" className="anaNote">新圖源暫時無法載入，已切換至澳門氣象局原圖。</p>}
-  {rain?(report?<RainMonitor {...{report,refreshKey}}/>:<div className="panel empty">尚未取得測站資料，請稍後重新整理。</div>):<Viewer key={id} fallback={()=>{setFallback(true);change(1)}} {...{id,group,title,hint,refreshKey}} variants={<div className="anaSwitch" role="group" aria-label="圖像種類">{info[group].map(([name],i)=><button key={name} onClick={()=>switchTo(i)} aria-pressed={i===variant}>{name}</button>)}</div>}/>}
+  {!extra&&fallback&&<p role="status" className="anaNote">新圖源暫時無法載入，已切換至澳門氣象局原圖。</p>}
+  {upper?<Upper refreshKey={refreshKey}/>:models?<Models refreshKey={refreshKey}/>:rain?(report?<RainMonitor {...{report,refreshKey}}/>:<div className="panel empty">尚未取得測站資料，請稍後重新整理。</div>):<Viewer key={id} fallback={()=>{setFallback(true);change(1)}} {...{id,group,title,hint,refreshKey}} variants={<div className="anaSwitch" role="group" aria-label="圖像種類">{info[group].map(([name],i)=><button key={name} onClick={()=>switchTo(i)} aria-pressed={i===variant}>{name}</button>)}</div>}/>}
  </section>
 }
 
@@ -149,6 +154,7 @@ function Viewer({id,group,title,hint,variants,refreshKey,fallback}:{fallback:()=
    <button className="anaLatest" onClick={()=>step(-1)} disabled={!n}>{forecast?'最近時次':'最新'}</button>
   </div>
  </div>
+ const imageError=()=>{if(regional&&chosen===null)fallbackRef.current();else{fail(url);play(false)}}
  const error=(!n&&!checking)||(url&&failed===url)
  const status=<div className="anaStatus" role="status">{error?<><span>暫時無法載入圖像</span><button onClick={reload}>重新載入</button><a href={source} target="_blank" rel="noreferrer">{name} ↗</a></>:<><RefreshCw className="spin" size={22}/>載入圖像中…</>}</div>
  return <div className="anaLayout">
@@ -159,7 +165,7 @@ function Viewer({id,group,title,hint,variants,refreshKey,fallback}:{fallback:()=
     <button onClick={()=>dialog.current?.showModal()} disabled={!ok} title="放大圖像" aria-label="放大圖像"><Maximize2 size={19}/></button>
    </div></div>
    <div className={'anaCanvas '+(regional?'regionalFrame':group)}>
-    {url&&<Picture key={url+request} {...{id,frame,title}} show={!!ok} done={()=>{ready(url);fail('')}} error={()=>{if(regional&&chosen===null)fallbackRef.current();else{fail(url);play(false)}}}/>}
+    {url&&(id===radar?<RadarZoom {...{frame,title,request}} show={!!ok} done={()=>{ready(url);fail('')}} error={imageError}/>:<Picture key={url+request} {...{id,frame,title}} show={!!ok} done={()=>{ready(url);fail('')}} error={imageError}/>)}
     {!ok&&status}
    </div>
    {regional&&<div className="anaCredits"><a href={source} target="_blank" rel="noreferrer">{name}</a>
@@ -179,7 +185,7 @@ function Viewer({id,group,title,hint,variants,refreshKey,fallback}:{fallback:()=
   </aside>
   <dialog ref={dialog} className="anaDialog" aria-label={title} onKeyDown={e=>{if((e.target as HTMLElement).tagName==='INPUT')return;if(e.key==='ArrowRight')step(Math.min(n-1,index+1));if(e.key==='ArrowLeft')step(Math.max(0,index-1))}}>
    <div className="anaLargeHead"><span>{title}　{frame&&short(frame.time)}</span><button onClick={()=>dialog.current?.close()} aria-label="關閉大圖"><X/></button></div>
-   <div className="anaBig">{ok?<Picture key={url} {...{id,frame,title}} show/>:status}</div>
+   <div className="anaBig">{id===radar&&frame?<RadarZoom {...{frame,title}} show={!!ok}/>:ok&&<Picture key={url} {...{id,frame,title}} show/>}{!ok&&status}</div>
    {transport}
   </dialog>
  </div>

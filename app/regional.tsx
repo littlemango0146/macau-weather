@@ -18,10 +18,10 @@ function coordinates(lon:number,lat:number,sat:boolean){
  return sat?[500+(lon-112.5)*16000/360,1500-16000*merc(lat)]
   :[500+(lon-113.7)*128000/360,500+(merc(22.4)-merc(lat))*128000]
 }
-function Labels({sat,time}:{sat:boolean,time:string}){
+function Labels({sat,time,legend=false}:{sat:boolean,time:string,legend?:boolean}){
  const [x,y]=coordinates(113.55,22.19,sat)
  return <svg viewBox="0 0 1000 1000" aria-hidden="true">
-  <g fill="#f3f8ff" fontSize="30" textAnchor="middle" stroke="#111a24" strokeWidth="5" paintOrder="stroke" fontWeight="600">
+  {!legend?<><g fill="#f3f8ff" fontSize="30" textAnchor="middle" stroke="#111a24" strokeWidth="5" paintOrder="stroke" fontWeight="600">
    {!sat&&cities.map(([name,lon,lat])=>{
     const [a,b]=coordinates(lon,lat,false)
     return <g key={name}><circle cx={a} cy={b} r="4"/><text x={a} y={b-12}>{name}</text></g>
@@ -33,6 +33,7 @@ function Labels({sat,time}:{sat:boolean,time:string}){
    <rect x="36" y="-29" width="116" height="58" rx="14" fill="white" stroke="#162636" strokeWidth="2"/>
    <text x="94" y="12" fontSize="36" fontWeight="800" textAnchor="middle" fill="#112239">澳門</text>
   </g>
+  </>:<>
   <rect x="25" y="22" width={sat?485:389} height="58" rx="13" fill="#0b1626df"/>
   <text x="46" y="61" fill="white" fontSize="30" fontWeight="600">{time}</text>
   {!sat&&<g transform="translate(40 845)">
@@ -43,19 +44,23 @@ function Labels({sat,time}:{sat:boolean,time:string}){
     <text x="34" y="50" textAnchor="middle" fontSize="28" fill="white">{10+i*5}</text>
    </g>)}
   </g>}
+ </>}
  </svg>
 }
-export function Picture({id,frame,title,done,error,show}:{id:string,frame:Frame,title:string,done?:()=>void,error?:()=>void,show:boolean}){
+export function Picture({id,frame,title,done,error,show,transform}:{transform?:string,id:string,frame:Frame,title:string,done?:()=>void,error?:()=>void,show:boolean}){
  const count=useRef(0)
  const urls=frame.tiles??[frame.url]
  const sat=id===cloud
  const images=urls.map(url=><img key={url} alt="" referrerPolicy="no-referrer" fetchPriority="high" src={url} onLoad={()=>{if(++count.current===urls.length)done?.()}} onError={error}/>)
  return <div role="img" aria-label={title+' '+frame.time} style={{visibility:show?'visible':'hidden'}} className={sat||id===radar?'regional':'originalFrame'}>
+  <div className="radarLayers" style={{transform}}>
   {id===radar&&<svg viewBox="0 0 1000 1000" aria-hidden="true">
    <path d={delta.roads} fill="none" stroke="#505962" strokeWidth="1.6"/>
    <path d={delta.water} fill="#172f40" stroke="#4d6877" fillRule="evenodd"/>
   </svg>}
   {sat?<div className="satGrid">{images}</div>:images}
-  {(sat||id===radar)&&<Labels sat={sat} time={(sat?frame.url.includes('/REP/')?'向日葵 · 彩色':'向日葵 · 紅外':'珠三角雷達')+'　'+frame.time.slice(5).replace('-','/')}/>}
+  {(sat||id===radar)&&<Labels sat={sat} time=""/>}
+  </div>
+  {(sat||id===radar)&&<Labels legend sat={sat} time={(sat?frame.url.includes('/REP/')?'向日葵 · 彩色':'向日葵 · 紅外':'珠三角雷達')+'　'+frame.time.slice(5).replace('-','/')}/>}
  </div>
 }
