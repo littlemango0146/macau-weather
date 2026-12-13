@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown,CircleHelp,History} from 'lucide-react'
-import {Analysis} from './analysis'
+import {Analysis,warmRadar} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
 import {Chart,Week,download} from './forecast'
@@ -128,7 +128,7 @@ export default function Home(){
  return <div className={'shell'+(dark?' dark':'')}>
  <header><div className="wrap head">
  <a className="brand" href="#overview"><img src="./favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
- <nav>{[0,1,4,2,3].map(i=><a key={sections[i]} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{sections[i]}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
+ <nav>{[0,1,4,2,3].map(i=><a key={sections[i]} onPointerEnter={i===4?warmRadar:undefined} onFocus={i===4?warmRadar:undefined} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{sections[i]}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
  <div className="controls">
  <span className={'state '+(ok&&age<15?'fresh':'')} role="status" title={report?report.time+' 測站觀測':undefined}>{status}</span>
  <button title="重新整理" aria-label="重新整理" disabled={busy} onClick={()=>refresh(true)}><RefreshCw size={18} className={busy?'spin':''}/></button>
@@ -156,6 +156,6 @@ export default function Home(){
  {tab===4&&<Analysis refreshKey={refreshKey}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}
  </main>
- <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4?<span>圖像由氣象局提供　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4?<span>圖源見各圖說明　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
  {toast&&<div role="status" className="toast">{toast}</div>}</div>
 }

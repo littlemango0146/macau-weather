@@ -1,12 +1,12 @@
 export const api='https://www.dsmg.gov.mo/api/images/get-images/'
 export const products={
- radarMap:['120km','240km'],
- satellite:['IR','VIS'],
+ radarMap:['delta','120km','240km'],
+ satellite:['himawari','IR','VIS'],
  lightning:['prd','combined'],
  forecast:['mslp','weather']
 } as const
 export type Group=keyof typeof products
-export type Frame={time:string,url:string}
+export type Frame={time:string,url:string,tiles?:string[]}
 export type Album={issued:string,frames:Frame[]}
 export type Albums=Record<string,Album>
 
