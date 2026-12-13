@@ -1,0 +1,62 @@
+.mapStyleRow{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:9px 16px}
+.mapStyleRow .tabs button{display:flex;align-items:center;gap:5px;font-size:.84rem;padding:6px 11px}
+.mapStyleRow .tabs button:hover{color:var(--accent)}
+.mapStyleRow>span{font-size:.84rem;color:var(--text);white-space:nowrap}
+.mapStyleRow time{color:var(--soft);margin-right:12px}
+.plainMap .mapView{--outlying:#f0f1f3;--bridges:#acb2ba;--islands:#c7cbd0;--streets:#fff;--sea:#fff;background:var(--sea);min-height:624px}
+.dark .plainMap .mapView{--outlying:#202f43;--bridges:#7f95ad;--islands:#465a70;--streets:#697d92;--sea:#132135}
+.outlineBase,.districtName{position:absolute;pointer-events:none}
+.districtName{white-space:nowrap;transform:translate(-50%,-50%);letter-spacing:.08em;font-size:.85rem;font-weight:600;color:#767e89}
+.minorPlace{font-size:.75rem;letter-spacing:0;font-weight:500;color:#858995;text-shadow:0 0 3px var(--sea),0 0 2px var(--sea)}
+.dark .districtName{color:#b4c3d5}
+.observationTag{position:absolute;white-space:nowrap;display:grid;justify-items:center;align-content:center;transform:translate(-50%,-50%);line-height:1.26;gap:2px;color:var(--ink);font-weight:750;z-index:2;border-radius:6px}
+.observationTag span{text-shadow:0 0 2px var(--sea),0 0 3px var(--sea),0 0 5px var(--sea),0 0 5px var(--sea)}
+.observationTag b{min-width:var(--badgeWidth);background:var(--chip);font-size:1.21em;line-height:1.4;font-weight:700;padding:1px 5px;border-radius:4px;box-shadow:0 0 0 1.25px var(--sea),0 1px 4px #172a4720}
+.observationTag[aria-pressed=true] b,.observationTag:hover b{box-shadow:0 0 0 1.5px var(--sea),0 0 0 3.5px var(--accent),0 2px 6px #0336774d}
+.observationTag[aria-pressed=true] span{color:var(--accent)}
+.plainMap .mapTools{top:14px;right:14px;bottom:auto;display:grid;border:1px solid var(--line);box-shadow:0 2px 6px #0f24451a}
+.plainMap .mapTools button:not(:last-child){border:0;border-bottom:1px solid var(--line)}
+.plainMap .mapAttribution{background:var(--sea);color:var(--soft);font-size:.67rem}
+.plainMap .legend{border-top:1px solid var(--line)}
+.plainMap .legend i{border-radius:2px}
+.plainMap.wideMap .mapView{min-height:0}
+@media(max-width:625px){
+ .mapStyleRow{padding:8px;gap:4px;flex-wrap:wrap}
+ .mapStyleRow .tabs button{padding:6px 8px;font-size:.79rem}
+ .mapStyleRow>span{font-size:.77rem}
+ .mapStyleRow time{margin-right:6px}
+ .plainMap .mapView{min-height:550px}
+ .districtName{font-size:.75rem}
+ .minorPlace{font-size:.68rem}
+ .plainMap .mapTools{top:7px;right:7px}
+ .plainMap .mapTools button{width:30px;height:31px}
+}
+@media(max-width:415px){.mapStyleRow svg{display:none}}
+.layerBar button:disabled{opacity:.42;cursor:default}
+.layerBar button:disabled:hover{background:none;color:var(--text)}
+.mapShell{container-type:inline-size}
+.mapShell:not(.wideMap){position:relative}
+.mapStyleRow .tempMode button{padding-inline:10px}
+.thermal b{display:none}
+@container(max-width:620px){
+ .withTemps{flex-wrap:wrap}
+ .mapStyleRow .tempMode{width:100%;order:3}
+ .tempMode button{flex:1;justify-content:center}
+}
+@container(min-width:690px){
+ .plainMap .thermal{position:absolute;z-index:3;right:18px;bottom:40px;padding:13px 15px;display:grid;gap:12px;justify-content:initial;border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 9px #0e25490b;background:var(--panel);pointer-events:none}
+ .thermal>div{display:grid;gap:0;justify-content:initial}
+ .thermal span{display:grid;column-gap:9px;row-gap:0;grid-template-columns:12px auto;font-size:.73rem;line-height:1.2;color:var(--soft);height:40px}
+ .thermal b{display:block;color:var(--text);font-size:.84rem;align-self:end}
+ .thermal span i{width:12px;height:40px;grid-row:1/3;border-radius:0}
+ .thermal span:first-child i{border-radius:5px 5px 0 0}
+ .thermal span:last-child i{border-radius:0 0 5px 5px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .wideMap .mapView{overflow:auto;min-height:290px}
+ .mapShell.wideMap{overflow:auto}
+ .plainMap.wideMap .thermal{position:static;display:flex;padding:5px;border:none}
+ .wideMap .thermal>div,.wideMap .thermal span{display:flex;gap:6px;height:auto}
+ .wideMap .thermal span i{border-radius:2px;height:10px}
+ .wideMap .thermal b{display:none}
+}

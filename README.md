@@ -4,6 +4,16 @@
 
 [開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [網站發佈記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
 
+## 氣象簡圖試用
+
+[查看今日最高氣溫簡圖](https://littlemango0146.github.io/macau-weather/#stations?station=TG&layer=hi&map=plain) · [相同測站的街道圖](https://littlemango0146.github.io/macau-weather/#stations?station=TG&layer=hi&map=street)
+
+分區觀測可在街道圖和灰階氣象簡圖之間切換。首次開啟沒有指定底圖的網址時仍用街道圖。點選底圖後只在本機記住偏好。地圖連結可指定測站、圖層和底圖。簡圖保留海岸、大橋和少量主幹道。風速和陣風涵蓋橋樑站，其餘圖層在簡圖中省略只測風的橋樑站。
+
+氣溫圖可切換即時、今日最高、今日最低。最高和最低取自各站當日實測極值，圖上時間為觀測報告時間。簡圖分色界線為 13、18、23、28 °C，供視覺比較，與氣象局警告信號無關。街道圖保留原本的氣溫分級。小螢幕的圖例位於地圖下方。
+
+灰階輪廓取自 [OpenFreeMap](https://openfreemap.org/) 供應的 [OpenMapTiles](https://openmaptiles.org/) 向量圖資，© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依 ODbL 1.0 使用。lib/macao-shapes.json 為簡化幾何資料，採相同授權。兩張底圖使用相同的 Web Mercator 投影。
+
 ## 分區觀測與歷史比較
 
 從天氣總覽點選氣溫、濕度、風速、每小時雨量或海平面氣壓，即可在地圖查看相同測站和圖層。網址會跟着選擇變更，可直接分享，例如[大潭山小時雨量](https://littlemango0146.github.io/macau-weather/#stations?station=TG&layer=rain)。
@@ -69,7 +79,7 @@ npm start
 
 ## 更新方式和資料來源
 
-頁面在前景時每分鐘查詢一次，顯示時間採澳門時間 UTC+8。實際觀測時刻以氣象局發布時間為準。「—」表示沒有讀數。觀測與預報只保留在當前網頁的記憶體，重新整理會重新查詢。首次查詢失敗時可重試；開啟期間更新失敗時保留畫面並提示。瀏覽器只會儲存偏好的測站和深色模式。警告狀態未確認時，請直接查閱[澳門地球物理氣象局](https://www.dsmg.gov.mo/)。
+頁面在前景時每分鐘查詢一次，顯示時間採澳門時間 UTC+8。實際觀測時刻以氣象局發布時間為準。「—」表示沒有讀數。觀測與預報只保留在當前網頁的記憶體，重新整理會重新查詢。首次查詢失敗時可重試；開啟期間更新失敗時保留畫面並提示。瀏覽器只會儲存偏好的測站、底圖和深色模式。警告狀態未確認時，請直接查閱[澳門地球物理氣象局](https://www.dsmg.gov.mo/)。
 
 - 即時天氣及預報來自 [SMG 綜合資料](https://new-api.smg.gov.mo/weather_v2?selection=allweather&lang=c) 和 [逐小時預報](https://new-api.smg.gov.mo/weather_v2?selection=48detail)，並使用氣象局新版資料作備援。
 - 站點經緯度來自[氣象局測站資料](https://www.dsmg.gov.mo/api/station-info/Weather?type=Weather)，觀測曲線來自[氣象局歷史序列](https://www.dsmg.gov.mo/uploads/weather/zh-MO/awsTimeSeries.json)。
