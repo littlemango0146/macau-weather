@@ -10,3 +10,9 @@ next-env.d.ts
 .openai/
 *.log
 .DS_Store
+
+# Never commit generated weather readings or image snapshots.
+/public/data/
+/public/imagery/
+/archive/
+/lib/snapshot.json

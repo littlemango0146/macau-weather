@@ -7,7 +7,7 @@ export const products={
 } as const
 export type Group=keyof typeof products
 export type Frame={time:string,url:string}
-export type Album={issued:string,frames:Frame[],backup?:boolean}
+export type Album={issued:string,frames:Frame[]}
 export type Albums=Record<string,Album>
 
 function minute(s:unknown){

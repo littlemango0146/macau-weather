@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Radar,Satellite,Zap,CloudRainWind,ChevronLeft,ChevronRight,Play,Pause,Maximize2,ExternalLink,BookOpen,RefreshCw,X,Clock3,Layers} from 'lucide-react'
 import {api,products,parseAlbums,initialIndex,type Album,type Albums,type Group} from '../lib/imagery'
 import {epoch,local} from '../lib/weather'
-import {readJSON} from '../lib/github-data'
+import {readJSON} from '../lib/live'
 import './analysis.css'
 
 const groups=[
@@ -32,11 +32,6 @@ const info={
 }
 const short=(t:string)=>t.slice(5,16).replace('-','/')
 const saved:Albums={}
-async function backup(id:string):Promise<Album>{
- const album=(await readJSON('./imagery/index.json',6000))[id]
- if(!album?.backup||!album.frames?.[0]?.url?.startsWith('./imagery/'))throw Error()
- return album
-}
 export function Analysis({refreshKey}:{refreshKey:number}){
  const [group,select]=useState<Group>('radarMap'),[variant,change]=useState(0)
  const id=group+'/'+products[group][variant]
@@ -73,7 +68,6 @@ function Viewer({id,group,title,hint,variants,refreshKey}:{id:string,group:Group
    }catch{
     if(!alive)return
     warn(true)
-    if(!saved[id])try{const a=await backup(id);if(alive)setAlbum(a)}catch{}
    }finally{busy=false;if(alive)check(false)}
   }
   update()
@@ -111,12 +105,6 @@ function Viewer({id,group,title,hint,variants,refreshKey}:{id:string,group:Group
   const next=playing?(index+1)%n:index===n-1?0:index+1
   const pre=new Image();pre.src=frames[next].url
  },[ok,index,n,frames,playing])
- useEffect(()=>{
-  if(!url||url!==failed||album?.backup||index!==start)return
-  let active=true
-  backup(id).then(a=>{if(active){setAlbum(a);warn(true);choose(null)}}).catch(()=>{})
-  return()=>{active=false}
- },[id,failed,url,album,index,start])
  const date=frame?.time.slice(5,10).replace('-','/')
  const time=frame?.time.slice(11)
  const transport=<div className="anaTransport">
@@ -153,7 +141,7 @@ function Viewer({id,group,title,hint,variants,refreshKey}:{id:string,group:Group
     <div className="anaStamp"><strong>{time||'—'}</strong><span>{date} {forecast?'預報有效時間':'觀測時間'}<small>澳門時間 UTC+8</small></span></div>
     {transport}
     {album&&<p className="anaIssued"><Clock3 size={15}/>圖集更新於 {short(album.issued)}</p>}
-    {(album?.backup||delayed||stale)&&<p className="anaNote">{album?.backup?'氣象局連線暫時中斷，正顯示 GitHub 備存的單張圖像。':delayed?'未能更新，保留上次載入的圖像。':id==='satellite/VIS'?'可見光圖暫未更新，夜間可切換至紅外線。':'圖集已有延遲，請留意圖上日期及時間。'}</p>}
+    {((album&&delayed)||stale)&&<p className="anaNote">{delayed?'未能更新，保留上次載入的圖像。':id==='satellite/VIS'?'可見光圖暫未更新，夜間可切換至紅外線。':'圖集已有延遲，請留意圖上日期及時間。'}</p>}
    </section>
    <section className="panel anaHint"><h3><BookOpen size={19}/>讀圖提示</h3><p>{hint}</p>
    <a href="https://www.dsmg.gov.mo/zh-hant" rel="noreferrer" target="_blank">澳門地球物理氣象局 <ExternalLink size={14}/></a></section>

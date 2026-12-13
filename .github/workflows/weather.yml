@@ -1,9 +1,7 @@
-name: Macao weather
+name: Deploy Macao weather website
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '2-59/5 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -14,51 +12,26 @@ permissions:
   contents: read
 
 jobs:
-  collect:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 6
-    outputs:
-      publish: ${{ steps.save.outputs.publish }}
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Fetch and validate SMG observations and forecasts
-        run: node scripts/collect.mjs
-      - name: Save readings and daily archive
-        id: save
-        run: |
-          git add public/data/*.json archive/*.jsonl
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "SMG $(TZ=Asia/Macau date '+%F %R')"
-            git push origin HEAD:main
-          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            exit 0
-          fi
-          echo "publish=yes" >> "$GITHUB_OUTPUT"
-      - if: steps.save.outputs.publish == 'yes'
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - if: steps.save.outputs.publish == 'yes'
-        run: npm run pages
-      - name: Save weather image fallbacks for Pages
-        if: steps.save.outputs.publish == 'yes'
-        run: node scripts/imagery.mjs
-      - if: steps.save.outputs.publish == 'yes'
-        uses: actions/upload-pages-artifact@v3
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run pages
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   deploy:
-    needs: collect
-    if: needs.collect.outputs.publish == 'yes'
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:

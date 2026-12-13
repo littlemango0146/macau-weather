@@ -1,18 +1,17 @@
 import {build} from 'esbuild'
-import {cp,readFile,writeFile,rm} from 'node:fs/promises'
+import {cp,mkdir,readFile,writeFile,rm} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 await rm('dist',{recursive:true,force:true})
-await cp('public','dist',{recursive:true})
-const [all,hours]=await Promise.all(['all','hours'].map(async name=>JSON.parse(await readFile('public/data/'+name+'.json','utf8'))))
+await mkdir('dist',{recursive:true})
+for(const file of ['favicon.svg','macau.webp','macao-map.webp'])await cp('public/'+file,'dist/'+file)
 await build({
  stdin:{contents:`import './app/globals.css'
  import {createRoot} from 'react-dom/client'
  import Home from './app/page'
  createRoot(document.getElementById('root')).render(<Home/>)`,resolveDir:process.cwd(),loader:'tsx'},
  outfile:'dist/weather.js',bundle:true,jsx:'automatic',minify:true,target:'es2022',
- define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_GITHUB_PAGES':'"1"'},
+ define:{'process.env.NODE_ENV':'"production"'},
  plugins:[{name:'pages-assets',setup(b){
-  b.onLoad({filter:/snapshot\.json$/},()=>({contents:JSON.stringify({all,hours}),loader:'json'}))
   b.onResolve({filter:/^\/macau\.webp$/},()=>({path:'./macau.webp',external:true}))
  }}]
 })

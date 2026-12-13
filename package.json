@@ -10,7 +10,6 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "collect": "node scripts/collect.mjs",
     "pages": "node scripts/pages.mjs"
   },
   "dependencies": {

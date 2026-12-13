@@ -2,7 +2,7 @@
 
 以繁體中文查看澳門地球物理氣象局的公開觀測和預報。網頁同時支援桌面、手機及深色模式。
 
-[開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [更新記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
+[開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [網站發佈記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
 
 ## [天氣分析](https://littlemango0146.github.io/macau-weather/#analysis)
 
@@ -15,28 +15,18 @@
 | [閃電定位](https://www.dsmg.gov.mo/api/images/get-images/lightning) | 珠三角、雷達疊加 | 最近 10 張，每張珠三角圖涵蓋 30 分鐘 |
 | [預測天氣圖](https://www.dsmg.gov.mo/api/images/get-images/forecast) | 海平面氣壓與降水、近地面風場與降水 | 通常 8 張，每 6 小時一張，預設選取最近的未來有效時間 |
 
-圖像網址與時間依官方清單的檔名配對，畫面以澳門時間顯示。以原圖印刷的時刻、色標和氣象局公告為準。GitHub Actions 在發佈時透過 `node scripts/imagery.mjs` 為每個圖層備存一張原圖到 Pages。來源暫時無法讀取時，顯示備存圖和原本的時刻。備存圖不會逐張寫入 Git 歷史。
+圖像網址與時間依官方清單的檔名配對，畫面以澳門時間顯示。以原圖印刷的時刻、色標和氣象局公告為準。連線失敗時可重新載入圖像，或前往氣象局網站查看。
 
-## GitHub Pages 及資料存檔
+## 即時讀取與網站發佈
 
-GitHub Actions 每 5 分鐘排程抓取氣象局資料（每小時第 2、7、12 分鐘起，依此類推），也能以 Run workflow 手動執行。實際執行時間可能受 GitHub 排隊和上游發布時間影響。網頁每分鐘檢查 GitHub 主分支的 JSON，連線失敗時改用 Pages 中的副本，不需要個人伺服器或 API 金鑰。觀測超過 35 分鐘會顯示暫存提示，並停止判定警告狀態。請以氣象局最新公布為準。
+開啟網頁後，瀏覽器直接向氣象局查詢綜合天氣、各站即時讀數和逐小時預報。分區歷史曲線及分析圖像在進入對應頁面時才讀取。比較各來源的發布時間，可避免較慢回傳的舊讀數蓋過新觀測。沒有測量的欄位顯示「—」，例如部分即時觀測沒有露點及本站氣壓。
 
-預設只讀 GitHub。若排程延遲，按「本頁直接查詢氣象局」可在本頁同時查詢氣象局與 GitHub，每分鐘比較觀測時間並顯示較新記錄。按「只讀取 GitHub」會停止直接查詢，重新載入網站也會恢復預設設定。直接查詢不會寫入儲存庫。部分測站即時資料沒有露點及本站氣壓，該時段顯示「—」。警告以綜合報告時間為準，分區觀測更新不會延長警告的有效顯示時間。
+GitHub Actions 僅在推送至 main 或手動發佈時建置網站。發佈內容只有網站程式、底圖、背景與圖示。沒有定時抓取或寫入儲存庫的工作，過往版本的資料仍存在 Git 提交歷史中。測站名稱和位置等固定資訊用於地圖定位。24 小時曲線的原始序列由[氣象局](https://www.dsmg.gov.mo/uploads/weather/zh-MO/awsTimeSeries.json)提供。
 
-| 檔案 | 內容 |
-| --- | --- |
-| [all.json](public/data/all.json) | 分區觀測、七日預報、天氣概況及警告 |
-| [hours.json](public/data/hours.json) | 逐小時預報 |
-| [history.json](public/data/history.json) | 各站最近 24 小時曲線 |
-| [archive](archive/) | 按澳門日期存放每次取得的新觀測和警告，每行一筆 JSON，按觀測時間去重 |
-
-三個資料檔的版本均由 Git 保存。當氣象局暫時無法連線或回傳不完整資料，抓取程式會嘗試備援來源並保留上一次有效記錄。排程未執行期間可能出現空檔。公開的資料和程式均可在本儲存庫查看。
-
-使用 Node.js 24、curl 和 npm 執行以下命令即可在本機重現 Pages 版本。
+在電腦重現 GitHub Pages 版本可執行以下命令。
 
 ```sh
 npm ci
-npm run collect
 npm run pages
 python3 -m http.server 8000 --directory dist
 ```
@@ -71,8 +61,8 @@ npm start
 
 ## 更新方式和資料來源
 
-頁面在前景時每分鐘查詢一次，顯示時間採澳門時間 UTC+8。實際觀測時刻以氣象局發布時間為準。「—」表示沒有讀數。瀏覽器會保留上次成功查詢的資料。連線失敗且沒有本機記錄時，會標明專案內的舊觀測樣本及時間。警告狀態未確認時，請直接查閱[澳門地球物理氣象局](https://www.dsmg.gov.mo/)。
+頁面在前景時每分鐘查詢一次，顯示時間採澳門時間 UTC+8。實際觀測時刻以氣象局發布時間為準。「—」表示沒有讀數。觀測與預報只保留在當前網頁的記憶體，重新整理會重新查詢。首次查詢失敗時可重試；開啟期間更新失敗時保留畫面並提示。瀏覽器只會儲存偏好的測站和深色模式。警告狀態未確認時，請直接查閱[澳門地球物理氣象局](https://www.dsmg.gov.mo/)。
 
 - 即時天氣及預報來自 [SMG 綜合資料](https://new-api.smg.gov.mo/weather_v2?selection=allweather&lang=c) 和 [逐小時預報](https://new-api.smg.gov.mo/weather_v2?selection=48detail)，並使用氣象局新版資料作備援。
-- 站點經緯度來自[氣象局測站資料](https://www.dsmg.gov.mo/api/station-info/Weather?type=Weather)，觀測曲線來自[氣象局歷史序列](https://cdn.dsmg.gov.mo/uploads/weather/zh-MO/awsTimeSeries.json)。
+- 站點經緯度來自[氣象局測站資料](https://www.dsmg.gov.mo/api/station-info/Weather?type=Weather)，觀測曲線來自[氣象局歷史序列](https://www.dsmg.gov.mo/uploads/weather/zh-MO/awsTimeSeries.json)。
 - 底圖使用 [OpenFreeMap](https://openfreemap.org/)、[© OpenMapTiles](https://openmaptiles.org/) 及 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的地理資料。地圖顏色分級供比較各站讀數，官方警告請以氣象局公布為準。
