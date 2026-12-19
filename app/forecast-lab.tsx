@@ -1,59 +1,121 @@
-import {useState} from 'react'
-import {Base,Credit,date,useFeed} from './pro-common'
+import {useEffect,useMemo,useState} from 'react'
+import {Base,Credit,date,useFeed,nearCity,upperExtent} from './pro-common'
 import {grid,gridUrl,modelUrl,variables} from '../lib/pro'
 import {local} from '../lib/weather'
 import {download} from './forecast'
 import {fmt} from './visuals'
 
-import {FieldMap,ramp} from './field-map'
+import {Contours,Shading,ramp} from './field-map'
+import {ChevronLeft,ChevronRight,Pause,Play,LocateFixed,MapPin,Wind,Layers} from 'lucide-react'
+import './upper.css'
 const cities:Record<number,string>={850:'低層氣流及季候風',700:'中低層氣流',500:'中層槽脊及引導氣流',200:'高空急流'}
 const safe=(x:any)=>Number.isFinite(x)?Number(x):null
+const labels=['氣溫','風速','位勢高度','風向（來向）']
+const suffix=['°C','km/h','m','°']
+const variablesAtLevel=['temperature','wind_speed','geopotential_height','wind_direction']
+const clamp=(v:number,max:number)=>Math.min(max,Math.max(0,v))
 export function Upper({refreshKey}:{refreshKey:number}){
  const [level,set]=useState(500),[hour,seek]=useState(0),[point,pick]=useState(31),[field,change]=useState(0)
+ const [wind,toggleWind]=useState(true),[lines,toggleLines]=useState(true),[playing,play]=useState(false)
  const feed=useFeed(gridUrl(level),refreshKey,1800000)
  const raw=feed.data
- const valid=Array.isArray(raw)&&raw.length===63&&raw.every(r=>r.hourly?.time?.[hour]===raw[0]?.hourly?.time?.[hour]&&r.hourly?.time?.[hour])
- const time=valid?raw[0].hourly.time[hour]:''
- const values=grid.map((_,i)=>['temperature','wind_speed','geopotential_height','wind_direction'].map(v=>valid?safe(raw[i].hourly[v+'_'+level+'hPa']?.[hour]):null))
- const nums=values.map(row=>row[field]).filter((n):n is number=>n!==null)
- const lo=Math.floor(Math.min(...nums)),hi=Math.max(lo+1,Math.ceil(Math.max(...nums)))
+ // All 25 slices use one colour range so the same shade keeps its meaning during playback.
+ const series=useMemo(()=>{
+  const times=raw?.[0]?.hourly?.time
+  if(!Array.isArray(raw)||raw.length!==grid.length||!Array.isArray(times)||times.length!==25||
+    !raw.every(r=>times.every((t,i)=>typeof t==='string'&&r?.hourly?.time?.[i]===t)))return null
+  const slices=times.map((_,h)=>grid.map((_,i)=>variablesAtLevel.map(v=>safe(raw[i].hourly[v+'_'+level+'hPa']?.[h]))))
+  const nums=slices.flatMap(slice=>slice.map(row=>row[field])).filter((n):n is number=>n!=null)
+  if(!nums.length)return null
+  const step=Math.max(1,Math.ceil((Math.max(...nums)-Math.min(...nums))/6))
+  const lo=Math.floor((Math.min(...nums)+Math.max(...nums))/2)-3*step
+  const hi=Math.max(lo+step*6,Math.ceil(Math.max(...nums)))
+  return {times,slices,lo,hi}
+ },[raw,level,field])
+ useEffect(()=>{
+  if(!playing||!series)return
+  const timer=setInterval(()=>seek(h=>(h+1)%25),850)
+  return()=>clearInterval(timer)
+ },[playing,series])
+ const go=(i:number)=>{play(false);seek(clamp(i,24))}
  const interval=level===200?120:level===500?60:30
- const titles=['氣溫','風速','位勢高度'],units=['°C','km/h','m']
  const [lat,lon]=grid[point]
- return <section className="pro">
- <div className="proTabs">{[850,700,500,200].map(l=><button key={l} aria-pressed={l===level} onClick={()=>set(l)}>{l} hPa</button>)}</div>
- {feed.notice}
- {raw&&(!valid||!nums.length)&&<p>未取得完整高空資料，請切換高度或重新整理。</p>}
- {valid&&nums.length>0&&<div className="proGrid">
- <div className="panel"><div className="proTop"><b>GFS · {level} hPa</b><span>{date(time)} 有效</span></div>
- <svg className="proMap upper" viewBox="0 0 900 675" role="img" aria-label="華南高空模式預報，點選網格查看讀數" onClick={e=>{
-  const r=e.currentTarget.getBoundingClientRect()
-  pick(Math.round((e.clientX-r.left)/r.width*8)+9*Math.round((e.clientY-r.top)/r.height*6))
- }}>
- <FieldMap {...{values,lo,hi,interval,field}}/>
- {values.map(([,wind,,dir],i)=>{
-  const x=i%9*112.5,y=Math.floor(i/9)*112.5
-  const size=wind==null?0:Math.min(1.7,.65+wind/120)
-  return <g key={i} transform={`translate(${Math.min(873,Math.max(27,x))} ${Math.min(648,Math.max(27,y))})`}>
-   {i===point&&<circle r="26" fill="#16223370" stroke="white" strokeWidth="3"/>}
-   {dir!=null&&wind!=null&&wind>0&&<path d="M0 -16V15M-8 6L0 15L8 6" fill="none" stroke="#09283c" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" transform={`rotate(${dir}) scale(${size})`}/>}
-  </g>
- })}
- <Base west={101.55} north={31.19} width={24} upper/>
- </svg>
- <div className="proRamp">{ramp.map((c,i)=><span key={c} style={{borderTop:'9px solid '+c}}>{Math.round(lo+(hi-lo)*i/6)}</span>)}</div>
- <p className="proNote">色階為{titles[field]}（{units[field]}），按本圖範圍調整。深色等高線間隔 {interval} m。箭頭指向風吹去的方向，長度示意風速。</p>
- <input type="range" min="0" max="24" value={hour} onChange={e=>seek(+e.target.value)} aria-label="高空圖有效時間"/>
- <div className="proTop"><span>{date(raw[0].hourly.time[0])}</span><b>+{hour} 小時</b><span>{date(raw[0].hourly.time[24])}</span></div>
- </div>
- <aside className="panel"><h2>華南高空預報</h2><p>{level} hPa · {cities[level]}</p>
- <div className="proTabs">{titles.map((t,i)=><button key={t} aria-pressed={field===i} onClick={()=>change(i)}>{t}</button>)}</div>
- <p>點選圖中位置查看鄰近網格</p>
- <strong>{point===31?'澳門附近 · ':''}{lat.toFixed(2)}°N　{lon.toFixed(2)}°E</strong>
- <div className="proList">{[...titles,'風向（來向）'].map((t,i)=><div key={t}>{t}<b>{fmt(values[point][i],i<2?1:0)} {units[i]??'°'}</b></div>)}</div>
- <button className="proLink" onClick={()=>pick(31)}>返回澳門</button>
- <p className="proNote">本站以 3° 間距抽樣，色階經插值平滑處理，適合查看區域形勢。高地的低層等壓面可能在地面以下。時間軸從查詢時的整點起算，並非起報時間。底圖 Natural Earth。</p></aside></div>}
- <Credit stamp={feed.stamp}/></section>
+ const row=series?.slices[hour][point]
+ const values=series?.slices[hour]
+ const time=series?date(series.times[hour]):''
+ const read=(idx:number)=>fmt(row?.[idx]??null,idx<2?1:0)
+ const x=(i:number)=>clamp(i%9*112.5-31,838)+31
+ const y=(i:number)=>clamp(Math.floor(i/9)*112.5-31,613)+31
+ return <section className="pro upperLab">
+  <div className="upperHeader">
+   <h2>華南高空預報 <small>GFS</small></h2>
+   <div className="upperLevels" role="group" aria-label="氣壓層">{[850,700,500,200].map(l=><button key={l} aria-pressed={l===level} onClick={()=>{play(false);set(l)}}>{l} <span>hPa</span></button>)}</div>
+  </div>
+  {feed.notice}
+  {raw&&!series&&<p role="status">未取得完整高空資料，請切換高度或重新整理。</p>}
+  {series&&values&&row&&<div className="upperLayout">
+   <div className="panel upperChart">
+    <div className="upperTop">
+     <div className="upperFields" role="group" aria-label="色階要素">{labels.slice(0,3).map((name,i)=><button key={i} aria-pressed={field===i} onClick={()=>change(i)}>{name}</button>)}</div>
+     <div className="upperLayers">
+      <button aria-label="風向箭頭" title="風向箭頭" aria-pressed={wind} onClick={()=>toggleWind(!wind)}><Wind size={18}/></button>
+      <button aria-label="等高線" title="等高線" aria-pressed={lines} onClick={()=>toggleLines(!lines)}><Layers size={18}/></button>
+     </div>
+    </div>
+    <div className="upperFrame" tabIndex={0} role="group" aria-label="華南高空圖，點選位置或用方向鍵移動至鄰近網格"
+     onKeyDown={e=>{
+      const col=point%9,r=Math.floor(point/9)
+      const targets:Record<string,number>={ArrowLeft:r*9+clamp(col-1,8),ArrowRight:r*9+clamp(col+1,8),ArrowDown:clamp(r+1,6)*9+col,ArrowUp:clamp(r-1,6)*9+col,Home:31}
+      if(e.key in targets){e.preventDefault();pick(targets[e.key])}
+     }}
+     onClick={e=>{
+      const r=e.currentTarget.getBoundingClientRect()
+      pick(clamp(Math.round((e.clientX-r.left)/r.width*8),8)+9*clamp(Math.round((e.clientY-r.top)/r.height*6),6))
+     }}>
+     <Shading values={values} field={field} lo={series.lo} hi={series.hi}/>
+     <svg viewBox="0 0 900 675" role="img" aria-label={level+' hPa '+labels[field]+' · '+time}>
+      <defs>
+       <pattern id="upperGrid" width="112.5" height="112.5" patternUnits="userSpaceOnUse"><path d="M0 112.5V0H112.5" fill="none" stroke="white" strokeOpacity=".2" strokeWidth="2" strokeDasharray="5 6"/></pattern>
+      </defs>
+      <rect width="900" height="675" fill="url(#upperGrid)"/>
+      {lines&&<Contours values={values} interval={interval}/>}
+      {wind&&<g className="upperVectors">{values.map(([,speed,,dir],i)=>{
+       if(speed==null||dir==null||speed===0||nearCity(x(i),y(i),28))return null
+       const size=.7+Math.min(1,speed/160)*.7
+       return <path key={i} d="M-3 -18H3V2L12 -2L0 19L-12 -2L-3 2Z" strokeLinejoin="round" stroke="#102646" strokeWidth="2" fill="#fff" transform={`translate(${x(i)} ${y(i)}) rotate(${dir}) scale(${size})`}/>
+      })}</g>}
+      <Base {...upperExtent} upper/>
+      <circle cx={x(point)} cy={y(point)} r={point===31?20:21} fill="none" stroke="#fff" strokeWidth="4"/>
+     </svg>
+    </div>
+    <div className={field===2?"upperLegend tallValues":"upperLegend"}>
+     <b>{suffix[field]}</b><div><i style={{background:'linear-gradient(90deg,'+ramp.join(',')+')'}}/>
+     <div>{ramp.map((c,i)=><span key={c}>{Math.round(series.lo+(series.hi-series.lo)*i/6)}</span>)}</div></div>
+    </div>
+    <div className="upperTime"><strong>{time} <small>澳門時間</small></strong><div>
+     <button aria-label="上一小時" disabled={!hour} onClick={()=>go(hour-1)}><ChevronLeft size={20}/></button>
+     <button className="upperPlay" aria-label={playing?'暫停預報':'播放預報'} onClick={()=>{if(!playing&&hour===24)seek(0);play(!playing)}}>{playing?<Pause size={16} fill="currentColor"/>:<Play size={16} fill="currentColor"/>}</button>
+     <button aria-label="下一小時" disabled={hour===24} onClick={()=>go(hour+1)}><ChevronRight size={20}/></button>
+    </div></div>
+    <input type="range" min="0" max="24" value={hour} aria-valuetext={time} onChange={e=>go(+e.target.value)} aria-label="高空圖有效時間"/>
+    <div className="upperTicks">{[0,6,12,18,24].map(i=><button key={i} onClick={()=>go(i)}>{i===0?'起始':'+'+i+' h'}</button>)}</div>
+   </div>
+   <aside>
+    <section className="panel upperData">
+     <div className="pointTop"><strong><MapPin size={18}/>{point===31?'澳門附近':'所選格點'}</strong><button disabled={point===31} onClick={()=>pick(31)}><LocateFixed size={16}/>返回澳門</button></div>
+     <small>{lat.toFixed(2)}°N　{lon.toFixed(2)}°E</small>
+     <div className="pointStats">{labels.map((name,i)=><div key={name} className={field===i?'chosen':''}><span>{name}</span><strong>{read(i)} <small>{suffix[i]}</small></strong></div>)}</div>
+     <p>點選地圖，可查看附近格點的預報。</p>
+    </section>
+    <section className="panel upperNotes">
+     <h3>{level} hPa · {cities[level]}</h3>
+     <p>{labels[field]}色階在 24 小時內固定。{wind&&'箭頭指向風吹去的方向，長度表示相對風速。'}{lines&&'深色等高線間隔 '+interval+' m。'}</p>
+     <details><summary>資料與限制</summary><p>使用 GFS 模式，以 3° 間距取樣，底色經插值平滑處理。適合觀察區域形勢。高地部分等壓面可能位於地面以下。時間軸由查詢時段的整點開始。底圖 Natural Earth。</p></details>
+    </section>
+   </aside>
+  </div>}
+  <Credit stamp={feed.stamp}/>
+ </section>
 }
 
 const names=['氣溫','每小時雨量','風速','海平面氣壓']

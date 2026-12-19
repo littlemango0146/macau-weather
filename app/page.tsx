@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,Bell,CloudSun,Download,Check,RadioTower,TriangleAlert,ShieldCheck,Clock3,ArrowUpDown,CircleHelp,History} from 'lucide-react'
+import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,CloudSun,Download,Check,RadioTower,TriangleAlert,Clock3,ArrowUpDown} from 'lucide-react'
+import {Alerts,SignalNotice} from './warnings'
 import {thermal} from '../lib/insights'
 import {MiniRadar,Highlights} from './insights'
 import {Cyclone} from './cyclone'
@@ -54,18 +55,6 @@ function Stations({report,select,initial,refreshKey,query}:{query:string,refresh
  <section className="panel all"><h2>測站數據比較</h2><div className="scroll"><table><thead><tr><th>測站</th><th>風向</th>{cols.map(([key,title])=><th key={key}><button onClick={()=>order({key,ascending:sort?.key===key?!sort.ascending:false})}>{title}{sort?.key===key?(sort.ascending?<ArrowUp/>:<ArrowDown/>):<ArrowUpDown/>}</button></th>)}<th>觀測時間</th></tr></thead>
  <tbody>{rows.map(s=><tr key={s.code} className={s.code===selected?.code?'currentRow':''} onClick={()=>{pick(s.code);top.current?.scrollIntoView({block:'start'})}}><td><button>{s.name}</button></td><td>{s.dir||'—'}</td>{cols.map(([k])=><td key={k}>{fmt(s[k],k==='rh'?0:1)}</td>)}<td>{s.time.slice(11)}</td></tr>)}</tbody></table></div>
  <p className="note">點選站名可在地圖查看測站詳情。累積雨量由當日零時起計，氣壓為海平面氣壓。「—」表示該站沒有提供數據。</p></section></div>
-}
-function Alerts({report,ok}:{report:Report,ok:boolean}){
- return <section className="panel alerts"><div className="sectionHead"><h2><Bell/>天氣警告</h2>{ok&&<span className="date">{bulletinTime(report)+' 綜合報告'}</span>}</div>
- {[...report.alerts].sort((a,b)=>ok?Number(b.active)-Number(a.active):0).map(a=>{
-   const known=ok&&a.known,active=known&&a.active,cancelled=known&&a.cancelled
-   return <div key={a.label} className={'alert '+(active?'warn':'')}>
-    <div><strong>{a.label}</strong>
-    {!known?<span className="unknown"><CircleHelp/>未能確認</span>:active?<span><TriangleAlert/>生效中</span>:cancelled?<span><History/>已取消</span>:<span><ShieldCheck/>未生效</span>}</div>
-    {(active||cancelled)&&<>{a.desc&&<p>{a.desc}</p>}{a.issued&&<small>公告時間　{a.issued}</small>}</>}
-   </div>
- })}
- <p className="note">此頁涵蓋以上五類警告。所有警告及最新防災資訊請以<a href={source} target="_blank" rel="noreferrer">氣象局官方公布</a>為準。</p></section>
 }
 export default function Home(){
  const [mapQuery,mapLink]=useState('')
@@ -164,7 +153,7 @@ export default function Home(){
  </section>}
  {(tab!==4||mapQuery==="rain")&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
  {tab!==4&&ok&&attempted&&(!alertsOK||report.alerts.some(a=>!a.known))&&<div className="notice"><TriangleAlert size={18}/>部分或全部警告狀態未能確認，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
- {tab!==3&&active.length>0&&<a className="notice" href="#warnings"><Bell size={18}/>{active.map(a=>a.label).join('、')}警告生效中，點此查看詳情</a>}
+ {tab!==3&&active.length>0&&<SignalNotice items={active}/>}
  {tab===0&&selected&&report&&<>
  <div className="homeLead"><Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
  <MiniRadar refreshKey={refreshKey}/><Metrics s={selected}/></div>

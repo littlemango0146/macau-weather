@@ -1,11 +1,12 @@
-import {useEffect,useRef} from 'react'
-export const ramp=['#514da6','#3175c2','#12a4c7','#43bfaa','#c5ce77','#ffaf59','#de5355']
+import {nearCity} from './pro-common'
+import {useLayoutEffect,useRef} from 'react'
+export const ramp=['#443e96','#245eb1','#1689bc','#139c98','#9bbb64','#ebac50','#d45341']
 const rgb=ramp.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
 type Samples=(number|null)[][]
 // Bilinear shading of a 9 by 7 sample grid. Do not interpolate across missing data.
-export function FieldMap({values,field,lo,hi,interval}:{values:Samples,field:number,lo:number,hi:number,interval:number}){
+export function Shading({values,field,lo,hi}:{values:Samples,field:number,lo:number,hi:number}){
  const ref=useRef<HTMLCanvasElement>(null)
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const ctx=ref.current?.getContext('2d')
   if(!ctx)return
   const w=600,h=450,img=ctx.createImageData(w,h)
@@ -23,9 +24,14 @@ export function FieldMap({values,field,lo,hi,interval}:{values:Samples,field:num
   }
   ctx.putImageData(img,0,0)
  },[values,field,lo,hi])
+ // Keep the canvas outside the SVG so WebKit never composites it over the labels.
+ return <canvas ref={ref} width={600} height={450} aria-hidden="true"/>
+}
+export function Contours({values,interval}:{values:Samples,interval:number}){
  const heights=values.map(row=>row[2])
  const valid=heights.filter((x):x is number=>x!=null)
  const contours=[]
+ const labels:number[][]=[]
  // Split each cell into triangles and interpolate height crossings along edges.
  for(let z=Math.ceil(Math.min(...valid)/interval)*interval;z<Math.max(...valid);z+=interval){
   let path='',label:number[]=[]
@@ -42,12 +48,22 @@ export function FieldMap({values,field,lo,hi,interval}:{values:Samples,field:num
     })
     if(points.length===2){
      path+='M'+points[0]+'L'+points[1]
-     const [x,y]=points[0]
-     if(!label.length&&x>50&&x<850&&y>40&&y<635&&Math.abs(x-450)>60&&Math.abs(x/112.5-Math.round(x/112.5))>.27)label=points[0]
+     if(label.length)continue
+     // Try the midpoint too, keeping the height clear of wind rows and place names.
+     for(const t of [.5,0,1]){
+      const [x,y]=points[0].map((v,i)=>v*(1-t)+t*points[1][i])
+      if(x<60||x>840||y<74||y>601||nearCity(x,y,47))continue
+      if(Math.abs(y-112.5*Math.round(y/112.5))<44)continue
+      if(labels.some(([a,b])=>Math.abs(a-x)<110&&Math.abs(b-y)<46))continue
+      label=[x,y]
+      labels.push(label)
+      break
+     }
     }
    }
   }
-  contours.push(<g key={z}><path d={path} stroke="#112c49aa" strokeWidth="2" fill="none"/>{label.length>0&&<text x={label[0]} y={label[1]+6} fontSize="19" textAnchor="middle" fill="#11253c" stroke="#fff9" strokeWidth="5" paintOrder="stroke">{z}</text>}</g>)
+  contours.push(<g key={z}><path d={path} stroke="#081f42" strokeOpacity=".63" strokeWidth="2" fill="none"/>
+   {label.length>0&&<text x={label[0]} y={label[1]+7} fontSize="23" fontWeight="650" textAnchor="middle" fill="white" stroke="#123454" strokeWidth="5" paintOrder="stroke">{z}</text>}</g>)
  }
- return <><foreignObject x="0" y="0" width="900" height="675"><canvas ref={ref} width={600} height={450} style={{width:'100%',height:'100%'}}/></foreignObject>{contours}</>
+ return <>{contours}</>
 }

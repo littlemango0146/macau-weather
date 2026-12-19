@@ -1,0 +1,44 @@
+.signalBanner,.signals{--amber:#8d4009;--warm:#fff4df;--warmLine:#f4d6a1;--live:#ae420c}
+.dark .signalBanner,.dark .signals{--amber:#ffdaa5;--warm:#382b21;--warmLine:#725039;--live:#ffb66d}
+.signalBanner,.signalBanner>div,.signalTag,.signalBanner b,.signalHead,.signalMain,.signals small,.signalRow,.signalRow span{display:flex;align-items:center;gap:10px}
+.signalBanner,.signalHead{justify-content:space-between}
+.signalBanner{padding:10px 16px;border:1px solid var(--warmLine);border-radius:14px;background:var(--warm);color:var(--amber);font-weight:650;line-height:1.5}
+.signalBanner>div{flex-wrap:wrap;gap:6px 20px}
+.signalBanner b{flex:none;font-size:.9rem;gap:3px}
+.signalIcon{flex:none;display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:white;padding:4px;box-shadow:0 1px 3px #10264120;color:#ab420e}
+.signalIcon img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.signals{width:min(860px,100%);display:grid;gap:var(--gap);margin:auto}
+.signalHead{flex-wrap:wrap}
+.signalHead span,.signals small,.signalFoot,.signalRow span{font-size:.88rem;color:var(--soft)}
+.signals .signalLive{border-color:var(--warmLine);padding:0;overflow:hidden}
+.signalMain{background:var(--warm);padding:19px var(--pad);gap:16px}
+.signalMain .signalIcon{height:62px;width:62px;border-radius:15px;padding:7px}
+.signalMain h3{font-size:1.23rem;margin:0;color:var(--amber)}
+.signalMain small{gap:5px;margin-top:5px;color:var(--amber)}
+.signalMain b{background:var(--live);color:var(--panel);border-radius:20px;padding:5px 12px;margin-left:auto;font-size:.86rem;white-space:nowrap}
+.signals .signalLive p,.signalOthers p{font-size:1.01rem;line-height:1.9;white-space:pre-line;color:var(--ink)}
+.signalLive p{padding:18px var(--pad)}
+.signals .signalOthers{padding-block:2px}
+.signalOthers>div{padding:17px 0}
+.signalOthers>div+div{border-top:1px solid var(--line)}
+.signalOthers p{margin-top:10px}
+.signalOthers small{margin-top:7px}
+.signalRow>svg{color:var(--soft);width:20px}
+.signalRow span{margin-left:auto;gap:6px}
+.signalRow span svg{width:17px}
+.signalRow .safeIcon{color:var(--green)}
+.signalFoot{line-height:1.75}
+.signalFoot a{color:var(--accent)}
+@media(max-width:590px){
+ .signalBanner{padding:8px 10px;font-size:.91rem}
+ .signalBanner b{font-size:.82rem}
+ .signalHead span{font-size:.77rem}
+ .signalMain{gap:10px;padding:14px 12px}
+ .signalMain h3{font-size:1.03rem}
+ .signalMain .signalIcon{width:47px;height:47px;padding:5px;border-radius:11px}
+ .signalMain small{font-size:.74rem}
+ .signalMain b{font-size:.76rem;padding:4px 9px}
+ .signals .signalLive p{font-size:.97rem;padding:14px 16px;line-height:1.8}
+ .signalOthers>div{padding:14px 0}
+}
+@media(max-width:360px){.signalMain small svg{display:none}.signalMain small{font-size:.67rem}.signalMain{gap:7px}.signalMain .signalIcon{width:39px;height:39px}}

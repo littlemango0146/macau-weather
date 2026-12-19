@@ -28,6 +28,17 @@ export function warningState(action:string,status:string,inforce:string,code:str
  const inactive=status==='0'&&!positive
  return {active,cancelled,known:cancelled||inactive||active}
 }
+// Signal colours and numbers must come from the same bulletin as the warning.
+export function officialIcon(input:string){
+ if(!input)return ''
+ try{
+  const url=new URL(input,'https://www.dsmg.gov.mo/')
+  if(url.username||url.password||url.port||!['https:','http:'].includes(url.protocol)||
+   !/(^|\.)d?smg\.gov\.mo$/.test(url.hostname)||!/[.](gif|png|svg|webp|jpe?g)$/i.test(url.pathname))return ''
+  url.protocol='https:'
+  return url.href
+ }catch{return ''}
+}
 export function parseAll(j:any){
  const root=(k:string):any=>{try{const v=j['c_'+k];return Object.values(typeof v==='string'?JSON.parse(v):v)[0]}catch{return null}}
  const get=(k:string)=>root(k)?.Custom?.[0]
@@ -38,7 +49,8 @@ export function parseAll(j:any){
  const alerts=warningTypes.map(([k,label,tag])=>{
    const a=get(k)?.[tag]?.[0],status=str(a?.Status),inforce=str(a?.Inforce)
    const state=warningState(str(a?.Action).toUpperCase(),status,inforce,str(a?.Warncode).toUpperCase())
-   return {label,...state,desc:str(a?.Description)||str(a?.Major),issued:str(a?.IssuedAt)}
+   const icon=state.active?officialIcon(str(a?.Icon?.[0]?.IconURL)):''
+   return {label,...state,icon,desc:str(a?.Description)||str(a?.Major),issued:str(a?.IssuedAt)}
  })
  return {stations,days,alerts,overview:str(desc?.TodaySituation),description:str(desc?.WeatherForecast?.[0]?.WeatherDescription),descDate:str(desc?.WeatherForecast?.[0]?.ValidFor),weather:str(brief?.Icon?.[0]?.IconDescription),icon:str(brief?.WeatherStatus),briefTime:str(brief?.ValidFor),issued:str(root('7daysforecast')?.System?.[0]?.SysPubdate),time:str(root('actualweather')?.System?.[0]?.SysPubdate)||stations[0].time}
 }
@@ -65,7 +77,7 @@ export function fromDSMG(j:any,obs:any):Report{
  if(!readings.some(x=>x.temp!=null))throw Error('Missing readings')
  return {stations:readings,time:rt.updatedAt,briefTime:brief?.updatedAt||'',icon:brief?.weatherIconSlug?.replace(/^c/,'')||'',weather:brief?.weatherIconDescription||'',issued:w?.updatedAt||'',overview:'',description:j.forecast?.descriptionToday||'',descDate:j.forecast?.updatedAt?.slice(0,10)||'',
  days:(w?.days||[]).map((d:any)=>({date:d.day,weekday:'日一二三四五六'[new Date(d.day+'T00:00:00Z').getUTCDay()],hi:num(d.temperatureDailyMax),lo:num(d.temperatureDailyMin),rhmax:num(d.humidityDailyMax),rhmin:num(d.humidityDailyMin),desc:d.weatherDescription||'',icon:d.weatherIconSlug?.replace(/^ww-c/,'')||''})),
- alerts:warningTypes.map(([,label])=>({label,active:false,cancelled:false,known:false,desc:'',issued:''}))}
+ alerts:warningTypes.map(([,label])=>({label,active:false,cancelled:false,known:false,icon:'',desc:'',issued:''}))}
 }
 export function hoursDSMG(raw:any):Hourly{
  const data=raw.fortyEightForecast

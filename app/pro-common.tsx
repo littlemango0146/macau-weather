@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {readJSON} from '../lib/live'
 import {local} from '../lib/weather'
-import {type Coord,macau} from '../lib/pro'
+import {type Coord,macau,grid} from '../lib/pro'
 import coast from '../lib/coast.json'
 import './pro.css'
 const saved=new Map<string,{data:any,stamp:number}>()
@@ -40,15 +40,30 @@ export const date=(t:string)=>t.slice(5,16).replace('-','/').replace('T',' ')
 export function Credit({stamp}:{stamp?:number}){
  return <p className="proNote">澳門時間 UTC+8 {stamp&&' · '+date(local(stamp))+' 讀取'} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · 模式輸出僅供參考，預報以澳門氣象局為準。</p>
 }
+export const upperExtent={west:grid[0][1],north:grid[0][0],width:24}
+const places: [string,Coord][]=[['澳門',macau],['台北',[25.04,121.56]],['海口',[20.04,110.34]],['馬尼拉',[14.6,120.98]],['上海',[31.23,121.47]],['東京',[35.68,139.69]],['河內',[21.03,105.85]],['武漢',[30.59,114.3]],['關島',[13.48,144.75]]]
+const upperPlaces:[string,Coord][]=[...places,['福州',[26.08,119.3]],['南寧',[22.82,108.32]],['長沙',[28.23,112.94]],['昆明',[25.04,102.72]]]
+// Reserve label and marker space in the same 900 x 675 coordinates as Base.
+const cityBoxes=upperPlaces.map(([name,[lat,lon]],i)=>{
+ const k=900/upperExtent.width
+ return {x:(lon-upperExtent.west)*k,y:(upperExtent.north-lat)*k,w:i?name.length*15:56,h:i?42:79}
+})
+export function nearCity(x:number,y:number,pad:number){
+ return cityBoxes.some(c=>Math.abs(x-c.x)<c.w+pad&&y>c.y-c.h-pad&&y<c.y+10+pad)
+}
 export function Base({west,north,width,upper=false}:{west:number,north:number,width:number,upper?:boolean}){
  const k=900/width
- const places:[string,Coord][]=[['澳門',macau],['台北',[25.04,121.56]],['海口',[20.04,110.34]],['馬尼拉',[14.6,120.98]],['上海',[31.23,121.47]],['東京',[35.68,139.69]],['河內',[21.03,105.85]],['武漢',[30.59,114.3]],['關島',[13.48,144.75]]]
  return <>
-  <path d={coast} transform={`scale(${k} ${-k}) translate(${-west} ${-north})`} stroke={upper?'#fff9':'#7396ad'} strokeWidth={1.4/k} fill={upper?'none':'#32556a'}/>
-  {places.map(([name,[lat,lon]],i)=>{
+  <path d={coast} transform={`scale(${k} ${-k}) translate(${-west} ${-north})`} stroke={upper?'#ffffffd9':'#7396ad'} strokeWidth={(upper?2.5:1.4)/k} fill={upper?'#152c541c':'#32556a'}/>
+  {(upper?upperPlaces:places).map(([name,[lat,lon]],i)=>{
    const x=(lon-west)*k,y=(north-lat)*k
    if(x<36||x>864||y<42||y>657)return null
-   return <g key={name} transform={`translate(${x} ${y})`}><circle r={i?4:8} fill={i?'#dae7ff':'#ffce57'} stroke="#122d43" strokeWidth="2"/><text y={-13} textAnchor="middle" fill={i?'#fff':'#ffe38b'} fontWeight="700" fontSize={i?22:30} stroke="#132c43" strokeWidth="5" paintOrder="stroke">{name}</text></g>
+   if(upper&&i===0)return <g key={name} transform={`translate(${x} ${y})`}>
+    <circle r="10" fill="#ffcf42" stroke="#122948" strokeWidth="4"/>
+    <rect x="-54" y="-77" width="108" height="49" rx="14" fill="#102440" stroke="white" strokeWidth="2"/>
+    <text textAnchor="middle" y="-41" fontWeight="750" fontSize="32" fill="#fff">澳門</text>
+   </g>
+   return <g key={name} transform={`translate(${x} ${y})`}><circle r={i?4:8} fill={i?'#dae7ff':'#ffce57'} stroke="#122d43" strokeWidth="2"/><text y={-13} textAnchor="middle" fill={i?'#fff':'#ffe38b'} fontWeight="700" fontSize={upper?27:i?22:30} stroke="#132c43" strokeWidth="5" paintOrder="stroke">{name}</text></g>
   })}
  </>
 }
