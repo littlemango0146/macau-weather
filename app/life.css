@@ -1,0 +1,179 @@
+/* Living conditions */
+.lifeShortcuts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px}
+.lifeShortcuts a,.lifeTitle,.lifeTabs,.lifeTabs a,.lifeHead,.life h3,.lifeSource,.tipGrid span,.sunLink,.sunLink span,.sunTimes span,.turnRow,.turnRow span,.airValues>div,.lifePlotReading,.lifePlotReading span,.traceFoot,.waterList>div,.areaChoices{display:flex;align-items:center}
+.lifeShortcuts a{position:relative;justify-content:space-between;padding:15px 8%;gap:5px;border-radius:13px;font-size:.93rem;color:var(--text)}
+.lifeShortcuts span{display:flex;align-items:center;gap:8px;font-weight:550}
+.lifeShortcuts a:hover,.lifeTabs a:hover,.tipGrid a:hover,.bridgeReadings a:hover,.areaChoices button:hover,.airSites button:hover,.sunLink:hover{background:var(--pale)}
+.lifeShortcuts a+a:before{position:absolute;left:0;content:"";background:var(--line);width:1px;height:62%}
+.lifeShortcuts b{font-size:.92rem;color:var(--ink)}
+.lifeShortcuts svg:last-child{display:none}
+.life,.lifeStack,.lifeGrid{display:grid;min-width:0;gap:var(--gap);align-items:start;grid-template-columns:minmax(0,1fr)}
+.lifeGrid{grid-template-columns:minmax(0,1.64fr) minmax(337px,1fr)}
+.lifeTitle,.lifeHead,.traceFoot,.sunLink,.turnRow,.airValues>div,.waterList>div{justify-content:space-between}
+.lifeTitle,.lifeHead,.life h3{gap:9px;flex-wrap:wrap}
+.lifeTabs{padding:4px;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.lifeTabs a{min-height:42px;gap:8px;justify-content:center;color:var(--text);font-size:.95rem;font-weight:620;padding-inline:19px;border-radius:10px}
+.lifeTabs a[aria-current]{background:#076bd4;color:white;box-shadow:0 2px 7px #076bd42a}
+.life h3{font-size:1.15rem;margin:0;line-height:1.55}
+.life h3 svg{color:var(--accent);width:21px}
+.life small,.lifeNote,.life .proNote,.traceFoot,.lifeY,.lifeX,.lifePlotReading,.life .aqScale,.lifeDelayed{font-size:.86rem;color:var(--soft);line-height:1.65}
+.lifeNote,.life .proNote,.lifeDelayed{margin:10px 0 0}
+.lifeHead a,.lifeSource,.life .proNote button,.traceFoot button{color:var(--accent);font-size:.91rem;font-weight:600}
+.lifeSource{width:fit-content;min-height:36px;gap:5px;margin-top:10px}
+.life .proNote button{margin-left:8px}
+.lifeDelayed{background:var(--pale);padding:7px 12px;border-radius:10px;color:var(--ink)}
+.tipGrid,.sunTimes,.tidePair,.waterSummary,.waterList,.airSites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:19px}
+.tipGrid>*{display:block;padding:19px;background:var(--bg);border-radius:15px}
+.tipGrid span,.sunLink span,.sunTimes span,.turnRow span{color:var(--text);gap:7px;font-size:.92rem;font-weight:550}
+.tipGrid span svg:first-child,.turnRow svg{color:var(--accent)}
+.tipGrid span svg:last-child:not(:first-child){margin-left:auto;color:var(--soft)}
+.tipGrid b,.sunTimes b{display:block;font-size:1.24rem;margin:10px 0 0}
+.tipGrid p{color:var(--text);font-size:.89rem;margin:7px 0 0;line-height:1.66}
+.bridgeReadings{margin-top:13px}
+.bridgeReadings>*{display:grid;align-items:center;grid-template-columns:minmax(0,1.62fr) 1.12fr .73fr .73fr;gap:6px;padding:10px 0;font-size:.89rem;border-bottom:1px solid var(--line);text-align:right}
+.bridgeReadings>div{color:var(--soft);font-size:.8rem}
+.bridgeReadings span:first-child{text-align:left}
+.bridgeReadings small{display:block;font-size:.74rem}
+.bridgeReadings b{color:var(--accent)}
+.bridgeReadings a:last-child{border-bottom:none}
+.sunLink svg,.sunTimes svg{color:#e58c23;width:19px}
+.sunLink>svg,.sunTimes div:nth-child(n+3) svg{color:var(--accent)}
+.sunTimes>div{background:var(--bg);padding:14px;border-radius:12px}
+.sunTimes b{font-size:1.18rem;margin-top:6px}
+.turnRow,.airValues>div{padding:15px 1px;border-bottom:1px solid var(--line)}
+.turnRow b{font-size:1.07rem}
+.turnRow svg{width:18px;height:18px}
+.turnRow strong{min-width:4.4em;text-align:right}
+.tidePair>div,.waterSummary>div{padding:19px;border-radius:15px;background:var(--pale);display:grid;align-content:start;gap:4px}
+.tidePair>div:nth-child(2){background:color-mix(in srgb,var(--green) 9%,var(--panel))}
+.tidePair strong,.waterSummary strong{font-size:clamp(1.8rem,3vw,2.4rem);letter-spacing:-.035em;color:var(--accent)}
+.tidePair small{font-size:1rem;color:inherit}
+.tidePair>div:last-child strong{color:var(--green)}
+.tidePair span,.waterSummary span{color:var(--text);font-size:.88rem}
+.lifePlot{margin:23px 0 0}
+.lifePlotReading{gap:9px 17px;flex-wrap:wrap;min-height:31px}
+.lifePlotReading span{gap:6px}
+.lifePlotReading b,.lifePlotReading time{color:var(--ink)}
+.lifePlotReading i{width:16px;border-width:2px 0 0}
+.lifePlotSurface{position:relative;height:220px;margin:22px 21px 32px 41px;cursor:crosshair;touch-action:pan-y;user-select:none}
+.lifePlotSurface:focus-visible{outline:2px solid var(--blue);outline-offset:5px}
+.lifePlotSurface>*{position:absolute;pointer-events:none}
+.lifeX,.lifeY{font-size:.76rem}
+.lifeY{right:calc(100% + 11px);transform:translateY(-50%)}
+.lifeX{top:104%;transform:translateX(-50%)}
+.lifePlotSurface svg{inset:0}
+.lifeNeedle{top:0;bottom:0;width:1px;background:var(--soft);opacity:.55}
+.lifeDot{border:2px solid var(--panel);width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%)}
+.traceFoot{margin-top:36px;font-size:.81rem}
+.traceFoot button{padding:6px 2px}
+.areaChoices{gap:8px;margin:17px 0}
+.areaChoices button{padding:9px 16px;min-height:40px;white-space:nowrap;border-radius:11px;background:var(--bg);font-size:.92rem;color:var(--text)}
+.areaChoices button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);font-weight:650}
+.waterSummary{margin-top:14px}
+.waterSummary>div{grid-template-columns:1fr auto;align-items:center;gap:6px}
+.waterSummary>div+div{background:var(--bg)}
+.waterSummary>div+div strong{color:var(--ink)}
+.waterSummary strong{grid-area:1/2/3/3;font-size:1.69rem}
+.waterList{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin-bottom:8px}
+.waterList>div{padding:15px 2px;border-bottom:1px solid var(--line);gap:5px}
+.waterList strong{font-size:1.09rem;white-space:nowrap}
+.waterList .wet strong{color:var(--accent)}
+.waterList small{display:block;margin-top:3px;font-size:.81rem}
+.waterList .inactive{color:var(--soft)}
+.airSites{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.airSites button{padding:14px;text-align:left;background:var(--bg);border:1.5px solid transparent;border-radius:14px}
+.airSites button[aria-pressed=true]{background:var(--pale);border-color:var(--accent)}
+.airSites button>span{font-weight:650}
+.airSites button small{display:block;font-size:.79rem}
+.airSites button>div{display:flex;align-items:center;justify-content:space-between;gap:3px;margin-top:7px}
+.airSites b{font-size:1.8rem;letter-spacing:-.045em}
+.airGrade{display:inline-flex;gap:5px;align-items:center;color:var(--text);font-size:.81rem;white-space:nowrap;font-style:normal}
+.airGrade:before{content:"";height:9px;width:9px;background:var(--dot,var(--soft));border-radius:50%}
+.grade0{--dot:#14aa80}.grade1{--dot:#e5bc26}.grade2{--dot:#f48017}.grade3{--dot:#e44932}.grade4{--dot:#ed62a3}.grade5{--dot:#991e40}
+.aqScale summary{margin-top:14px;font-size:.88rem;color:var(--accent);min-height:34px}
+.aqScale summary:after{content:'＋'}
+.aqScale[open] summary:after{content:'－'}
+.aqScale>div{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:6px}
+.aqScale span{display:grid;font-size:.76rem}
+.airValues>div{padding:11px 0;font-size:.94rem}
+.airValues small{display:inline-block;font-weight:500;width:50px}
+.airPeriod h4{color:var(--accent);margin:16px 0 6px}
+.airPeriod>div{display:grid;grid-template-columns:1.24fr .8fr 1.15fr;align-items:center;gap:4px;padding:9px 0;font-size:.88rem}
+.airPeriod small{text-align:right;font-size:.83rem}
+@media(min-width:891px) and (max-width:1150px){
+ .desktopNav{gap:clamp(11px,calc(8vw - 60px),24px)}
+ .desktopNav a{font-size:.91rem}
+ .head{gap:12px}
+ .controls .readingAge{display:none}
+}
+@media(max-width:1150px){
+ .lifeShortcuts a{display:grid;justify-items:center;justify-content:center;padding:10px 1px}
+ .lifeGrid{grid-template-columns:minmax(0,1.5fr) minmax(317px,1fr)}
+ .waterList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .airSites button{padding:10px}
+}
+@media(max-width:970px){
+ .lifeGrid{grid-template-columns:minmax(0,1fr)}
+ .lifeTabs a{padding:6px 11px}
+ .lifePlotSurface{height:188px}
+ .airSites button{padding:15px}
+}
+@media(max-width:770px){
+ .lifeTitle{display:block}
+ .lifeTitle h2{display:none}
+ .lifeTabs{padding:3px;gap:2px}
+ .lifeTabs a{flex:1;font-size:.9rem;padding:5px 0;min-height:40px}
+ .lifeShortcuts{padding:3px;grid-row:3}
+ .homeLead .hourStrip{grid-row:4}
+ .homeLead:not(:has(.hourStrip)) .miniWrap{grid-row:4}
+ .lifeShortcuts span{font-size:.83rem;gap:4px}
+ .lifeShortcuts b{font-size:.81rem;color:var(--accent)}
+ .lifeShortcuts svg{width:16px;height:16px}
+ .waterSummary>div{grid-template-columns:auto;padding:14px}
+ .waterSummary strong{grid-area:auto}
+}
+@media(max-width:620px){
+ .life h3{font-size:1.04rem}
+ .lifeHead{gap:6px}
+ .lifeHead small{font-size:.76rem}
+ .lifeTabs a{font-size:clamp(.75rem,3.35vw,.91rem)}
+ .lifeTabs a svg{display:none}
+ .lifeShortcuts span{font-size:clamp(.72rem,3.17vw,.86rem)}
+ .lifeShortcuts b{font-size:clamp(.71rem,3.05vw,.84rem)}
+ .lifeShortcuts a{gap:6px;padding:10px 0}
+ .lifeShortcuts svg{height:15px;width:15px}
+ .tipGrid,.sunTimes,.tidePair,.waterSummary,.waterList,.airSites{gap:8px;margin-top:13px}
+ .tipGrid>*{padding:13px 11px}
+ .tipGrid span,.sunLink span,.sunTimes span,.turnRow span,.waterSummary span,.tidePair span{font-size:.8rem}
+ .tipGrid b{font-size:1rem}
+ .tipGrid p{font-size:.81rem}
+ .lifeNote,.life .proNote,.lifeDelayed{font-size:.8rem;line-height:1.65}
+ .tidePair>div,.waterSummary>div{padding:13px 11px}
+ .waterList{grid-template-columns:1fr;gap:0}
+ .waterList>div{padding:11px 0}
+ .lifePlotSurface{height:154px;margin:15px 16px 34px 31px}
+ .lifePlotReading{gap:5px 10px;font-size:.8rem}
+ .lifePlotReading span{gap:3px}
+ .lifePlotReading i{width:12px}
+ .lifeX,.lifeY{font-size:.69rem}
+ .lifeY{right:calc(100% + 6px)}
+ .areaChoices{gap:4px}
+ .areaChoices button{flex:auto;padding:8px 1px;font-size:clamp(.72rem,3vw,.87rem)}
+ .airSites{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .airSites button{padding:11px}
+ .airSites b{font-size:1.54rem}
+ .lifeHead .tabs button{padding:6px 12px}
+ .lifeHead .lifeSource{font-size:.81rem}
+ .airPeriod>div{font-size:.85rem}
+ .bridgeReadings>*{font-size:.85rem}
+}
+@media(max-width:360px){
+ .lifeShortcuts svg{display:none}
+ .lifePlotReading time{width:100%}
+ .tipGrid b{font-size:.94rem}
+ .waterSummary span,.tidePair span,.tipGrid span,.sunLink span{font-size:.76rem}
+ .lifePlotSurface{height:136px}
+ .life .lifeSource{font-size:.8rem}
+ .airPeriod>div,.bridgeReadings>*{font-size:.8rem}
+ .lifeHead small{font-size:.72rem}
+}

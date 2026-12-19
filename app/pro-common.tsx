@@ -34,7 +34,7 @@ export function useFeed(url:string,key:number,ttl=600000){
  const current=state.url===url?state:undefined
  const error=current?.error
  const msg=error?(current?.data?'未能更新，顯示上次資料。':'暫時無法取得資料。'):!current?.data?'正在讀取資料…':''
- return {data:current?.data,stamp:current?.stamp,notice:msg?<p role="status" className="proNote">{msg}{error&&<button onClick={()=>again(x=>x+1)}>重試</button>}</p>:null}
+ return {data:current?.data,stamp:current?.stamp,failed:!!error,notice:msg?<p role="status" className="proNote">{msg}{error&&<button onClick={()=>again(x=>x+1)}>重試</button>}</p>:null}
 }
 export const date=(t:string)=>t.slice(5,16).replace('-','/').replace('T',' ')
 export function Credit({stamp}:{stamp?:number}){

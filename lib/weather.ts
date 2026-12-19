@@ -52,7 +52,9 @@ export function parseAll(j:any){
    const icon=state.active?officialIcon(str(a?.Icon?.[0]?.IconURL)):''
    return {label,...state,icon,desc:str(a?.Description)||str(a?.Major),issued:str(a?.IssuedAt)}
  })
- return {stations,days,alerts,overview:str(desc?.TodaySituation),description:str(desc?.WeatherForecast?.[0]?.WeatherDescription),descDate:str(desc?.WeatherForecast?.[0]?.ValidFor),weather:str(brief?.Icon?.[0]?.IconDescription),icon:str(brief?.WeatherStatus),briefTime:str(brief?.ValidFor),issued:str(root('7daysforecast')?.System?.[0]?.SysPubdate),time:str(root('actualweather')?.System?.[0]?.SysPubdate)||stations[0].time}
+ const u=get('actualUVI')?.ActualUVBReport?.[0]
+ const uv={time:str(u?.RecordTime).replaceAll('/','-'),index:value(u?.['UV-Index']?.[0])}
+ return {stations,days,alerts,uv,overview:str(desc?.TodaySituation),description:str(desc?.WeatherForecast?.[0]?.WeatherDescription),descDate:str(desc?.WeatherForecast?.[0]?.ValidFor),weather:str(brief?.Icon?.[0]?.IconDescription),icon:str(brief?.WeatherStatus),briefTime:str(brief?.ValidFor),issued:str(root('7daysforecast')?.System?.[0]?.SysPubdate),time:str(root('actualweather')?.System?.[0]?.SysPubdate)||stations[0].time}
 }
 function hour(x:any){return {time:str(x.ValidFor)+' '+str(x.f_time).slice(0,5),temp:value(x.Temperature?.[0]),rh:value(x.Humidity?.[0]),wind:value(x.Windspd?.[0]),icon:str(x.Weatherstatus?.[0]?.Value)}}
 export function parseHours(j:any){
@@ -75,7 +77,7 @@ export function fromDSMG(j:any,obs:any):Report{
  return {code:x.slug,name:x.name,region:region(x.slug),time:rt.updatedAt,temp:num(x.temperatureDetailValue??x.temperature),hi:num(x.temperatureDailyMax),lo:num(x.temperatureDailyMin),rh:num(x.humidity),dew:null,wind:num(x.windSpeed),gust:num(x.windGust),dir:x.windDirection||'',angle:dirIndex<0?null:dirIndex*22.5,pressure:num(x.meanSeaLevelPressure),localP:null,feel:x.tempDesc??'',rain:num(x.rainfallHour),total:num(x.rainfallDay)}
  })
  if(!readings.some(x=>x.temp!=null))throw Error('Missing readings')
- return {stations:readings,time:rt.updatedAt,briefTime:brief?.updatedAt||'',icon:brief?.weatherIconSlug?.replace(/^c/,'')||'',weather:brief?.weatherIconDescription||'',issued:w?.updatedAt||'',overview:'',description:j.forecast?.descriptionToday||'',descDate:j.forecast?.updatedAt?.slice(0,10)||'',
+ return {stations:readings,uv:{time:'',index:null},time:rt.updatedAt,briefTime:brief?.updatedAt||'',icon:brief?.weatherIconSlug?.replace(/^c/,'')||'',weather:brief?.weatherIconDescription||'',issued:w?.updatedAt||'',overview:'',description:j.forecast?.descriptionToday||'',descDate:j.forecast?.updatedAt?.slice(0,10)||'',
  days:(w?.days||[]).map((d:any)=>({date:d.day,weekday:'日一二三四五六'[new Date(d.day+'T00:00:00Z').getUTCDay()],hi:num(d.temperatureDailyMax),lo:num(d.temperatureDailyMin),rhmax:num(d.humidityDailyMax),rhmin:num(d.humidityDailyMin),desc:d.weatherDescription||'',icon:d.weatherIconSlug?.replace(/^ww-c/,'')||''})),
  alerts:warningTypes.map(([,label])=>({label,active:false,cancelled:false,known:false,icon:'',desc:'',issued:''}))}
 }

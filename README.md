@@ -35,6 +35,17 @@
 
 圖像網址與時間依官方清單的檔名配對，畫面以澳門時間顯示。以原圖印刷的時刻、色標和氣象局公告為準。連線失敗時可重新載入圖像，或前往氣象局網站查看。
 
+## [生活氣象](https://littlemango0146.github.io/macau-weather/#life)
+
+首頁四個捷徑顯示雨具提示、最新實測潮位、低窪地區水位和空氣質素指數。手機版在四項實況下方進入。所有時間均為澳門時間。
+
+- [生活指南](https://littlemango0146.github.io/macau-weather/#life) 按所選測站實況和未來六小時全澳預報提供雨具、穿衣及晾曬提示。紫外線和各橋樑風力按原觀測時刻列出。生活提示由本站整理，僅供參考。
+- [潮汐日照](https://littlemango0146.github.io/macau-weather/#life?tide) 對照青洲塘實測及天文潮預測，並列出日月時間。高低潮時刻從[氣象局預測序列](https://www.dsmg.gov.mo/uploads/weather/zh-MO/tide.json)的轉折點整理，遇到相同高度優先選用整點以外的時刻。曲線可滑動或用左右鍵查看。
+- [水浸監測](https://littlemango0146.github.io/macau-weather/#life?water) 可按內港、半島及路氹篩選[水位站](https://www.dsmg.gov.mo/uploads/weather/zh-MO/ftgms.json)。本站只以最近 15 分鐘的有效讀數計算最高水位。零值只代表該測點，無法據此判斷道路通行情況。
+- [空氣質素](https://littlemango0146.github.io/macau-weather/#life?air) 可按站查看[指數及污染物](https://www.dsmg.gov.mo/uploads/weather/zh-MO/hourlyIndex.json)、[過去 24 小時走勢](https://www.dsmg.gov.mo/uploads/weather/zh-MO/hoHistory.json)和[分時段預報](https://www.dsmg.gov.mo/uploads/weather/zh-MO/hos.json)。圖表保留資料空檔。
+
+瀏覽相關頁面時，瀏覽器每 2 分鐘檢查水位，每 5 分鐘檢查潮汐，每 10 分鐘檢查空氣指數及走勢，每 15 分鐘檢查空氣預報。首頁只取摘要所需的資料，切到空氣質素頁才讀取走勢和預報。實際更新時間以氣象局發布為準。
+
 ## 即時讀取與網站發佈
 
 開啟網頁後，瀏覽器直接向氣象局查詢綜合天氣、各站即時讀數和逐小時預報。分區歷史曲線及分析圖像在進入對應頁面時才讀取。比較各來源的發布時間，可避免較慢回傳的舊讀數蓋過新觀測。沒有測量的欄位顯示「—」，例如部分即時觀測沒有露點及本站氣壓。
@@ -79,7 +90,7 @@ npm start
 
 ## 更新方式和資料來源
 
-頁面在前景時每分鐘查詢一次，顯示時間採澳門時間 UTC+8。實際觀測時刻以氣象局發布時間為準。「—」表示沒有讀數。觀測與預報只保留在當前網頁的記憶體，重新整理會重新查詢。首次查詢失敗時可重試；開啟期間更新失敗時保留畫面並提示。瀏覽器只會儲存偏好的測站和深色模式。警告狀態未確認時，請直接查閱[澳門地球物理氣象局](https://www.dsmg.gov.mo/)。
+頁面在前景時每分鐘查詢一次氣象站實況，顯示時間採澳門時間 UTC+8。實際觀測時刻以氣象局發布時間為準。「—」表示沒有讀數。觀測與預報只保留在當前網頁的記憶體，重新整理會重新查詢。首次查詢失敗時可重試；開啟期間更新失敗時保留畫面並提示。瀏覽器只會儲存偏好的測站和深色模式。警告狀態未確認時，請直接查閱[澳門地球物理氣象局](https://www.dsmg.gov.mo/)。
 
 - 即時天氣及預報來自 [SMG 綜合資料](https://new-api.smg.gov.mo/weather_v2?selection=allweather&lang=c) 和 [逐小時預報](https://new-api.smg.gov.mo/weather_v2?selection=48detail)，並使用氣象局新版資料作備援。
 - 站點經緯度來自[氣象局測站資料](https://www.dsmg.gov.mo/api/station-info/Weather?type=Weather)，觀測曲線來自[氣象局歷史序列](https://www.dsmg.gov.mo/uploads/weather/zh-MO/awsTimeSeries.json)。
