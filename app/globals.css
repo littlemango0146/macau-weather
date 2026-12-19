@@ -12,7 +12,7 @@ svg{flex-shrink:0;vertical-align:middle}
 .dark{color-scheme:dark;--bg:#0e1929;--panel:#19283b;--text:#c7d7e8;--soft:#a4b7ce;--line:#304258;--ink:#f4f9ff;--accent:#70bcff;--blue:#62baff;--pale:#263f5e;--green:#53d9be}
 .wrap{width:min(1200px,91%);margin:auto}
 header{background:var(--panel);box-shadow:0 1px 0 var(--line)}
-.head,.brand,nav,.controls,.state,.controls button,summary,.stationLine,.readout,.extremes,.extremes span,.menu button,h2,.sectionHead,.mTitle,.tabs,.credit,.credit button,.download,.groups,.notice,.alert>div,.alert span,footer{display:flex;align-items:center}
+.head,.brand,nav,.controls,.state,.controls button,summary,.menu button,h2,.sectionHead,.mTitle,.tabs,.credit,.credit button,.download,.groups,.notice,footer{display:flex;align-items:center}
 .head{height:76px;justify-content:space-between;gap:15px}
 .brand{font-size:1.39rem;font-weight:760;letter-spacing:.045em;gap:10px;white-space:nowrap}
 nav{height:100%;gap:clamp(22px,3vw,48px)}
@@ -32,10 +32,6 @@ nav em{position:absolute;background:#d54a1d;top:11px;right:-12px;width:17px;bord
 .spin{animation:rotate 1s linear infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
 main.wrap{padding-top:26px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
-.hero{border-radius:22px;color:white;background:linear-gradient(98deg,rgba(0,77,165,.48),rgba(2,88,184,.35) 37%,transparent 60%),url('/macau.webp') center 50% / 100% 114% no-repeat,#078be8;box-shadow:0 5px 15px #1b689b0c;min-height:clamp(256px,22.7vw,296px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;padding:29px 3.4% 39px;text-shadow:0 1px 5px #04579138}
-.dark .hero{background-image:linear-gradient(105deg,rgba(5,35,87,.8),rgba(6,29,71,.34)),url('/macau.webp')}
-.stationLine{gap:19px;flex-wrap:wrap}
-.stationLine>span{font-size:.93rem;border-left:1px solid #ffffff85;padding-left:19px;font-weight:500;line-height:1.1}
 details{position:relative}
 summary{font-size:1.32rem;font-weight:650;gap:8px;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -45,19 +41,8 @@ details[open] summary svg:last-child,.opened .dayBtn>svg:last-child{transform:ro
 .menu small{width:62px;color:var(--soft)}
 .menu button[aria-pressed=true]{color:var(--accent);font-weight:bold;background:var(--pale)}
 .menu button svg{margin-left:auto}
-.readout{gap:15px;min-height:112px}
-.temp{font-family:Arial,sans-serif;font-size:clamp(5rem,7.05vw,6.35rem);font-weight:500;line-height:1.1;letter-spacing:-.065em;font-variant-numeric:normal}
-.temp sup{font-size:.39em;line-height:1;vertical-align:top;display:inline-block;margin:12px 0 0 7px;letter-spacing:-.035em;font-weight:400}
 .weatherIcon{display:block;width:34px;height:33px;filter:drop-shadow(0 1.5px 1.5px #244a7612)}
 .weatherIcon.large{width:99px;height:100px;margin-left:12px;filter:drop-shadow(0 5px 5px #00408b23)}
-.condition{display:grid;gap:5px;max-width:175px}
-.condition strong{font-size:1.6rem;letter-spacing:.03em}
-.condition span{font-size:1rem;font-weight:500}
-.extremes{font-size:1rem;font-weight:500;gap:22px}
-.extremes span{gap:6px;white-space:nowrap}
-.extremes svg{width:18px;height:18px;stroke-width:2.4}
-.extremes span:last-child{padding-left:22px;border-left:1px solid #ffffff90;font-size:.94rem;line-height:1.08}
-.extremes span:last-child svg{width:16px;stroke-width:2}
 .panel{background:var(--panel);border-radius:var(--round);box-shadow:0 3px 12px #203f6807,0 1px 2px #203f6804;border:1px solid var(--line);padding:var(--pad);min-width:0}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
 .metric{position:relative;display:grid;gap:9px;padding:21px 8%;--tint:#188bfa}
@@ -75,7 +60,7 @@ details[open] summary svg:last-child,.opened .dayBtn>svg:last-child{transform:ro
 .left{display:grid;min-width:0;gap:var(--gap)}
 h2{font-size:1.23rem;letter-spacing:.012em;gap:10px;line-height:1.55}
 h2 svg{color:var(--blue);width:22px;height:22px;stroke-width:2.2}
-.sectionHead,.credit,.alert>div,footer{justify-content:space-between;gap:10px}
+.sectionHead,.credit,footer{justify-content:space-between;gap:10px}
 .sectionHead{min-height:36px}
 .tabs{padding:4px;background:var(--bg);border-radius:11px}
 .tabs button,.groups button{padding:6px 15px;border-radius:8px;color:var(--text);font-size:.9rem;font-weight:550;line-height:1.35}
@@ -99,7 +84,7 @@ h2 svg{color:var(--blue);width:22px;height:22px;stroke-width:2.2}
 .credit button{padding:3px 2px}
 .week{padding-bottom:12px}
 .week .sectionHead{margin-bottom:10px}
-.day+.day,.alert{border-top:1px solid var(--line)}
+.day+.day{border-top:1px solid var(--line)}
 .dayBtn{display:grid;grid-template-columns:38px 46px 1fr 30px 2fr 31px 16px;align-items:center;gap:9px;min-height:59px;width:100%;text-align:left;border-radius:8px}
 .dayBtn>svg:last-child{color:var(--soft)}
 .dayBtn strong,.dayBtn b{font-weight:600}
@@ -107,17 +92,11 @@ h2 svg{color:var(--blue);width:22px;height:22px;stroke-width:2.2}
 .low{color:var(--soft);text-align:right;font-weight:500}
 .track{height:6px;border-radius:8px;background:var(--bg);position:relative}
 .track i{position:absolute;height:100%;min-width:4px;background:linear-gradient(90deg,#4faaff,#81d8da 42%,#ffd268 78%,#ffa846);border-radius:10px}
-.detail,.summary p,.note,.alert p{line-height:1.85;color:var(--text)}
+.detail,.summary p,.note{line-height:1.85;color:var(--text)}
 .detail{padding:4px 6px 18px;font-size:.97rem}
 .detail p{color:var(--accent);margin-top:5px}
-.summary p,.note,.alert p{margin-top:12px}
-.all,.alerts{min-height:360px}
-.alerts{width:100%;max-width:840px;margin:auto}
-.alerts .sectionHead{margin-bottom:18px}
-.alert{padding:19px 0}
-.alert span{gap:7px;color:var(--soft)}
-.alert span svg{width:19px;color:var(--green)}
-.alert.warn span,.alert.warn svg{color:#eb6b32}
+.summary p,.note{margin-top:12px}
+.all{min-height:360px}
 .notice{background:#fff1dc;color:#873d0d;gap:10px;padding:14px 18px;line-height:1.7;border-radius:14px;flex-wrap:wrap}
 .notice a{text-decoration:underline}
 .empty{display:grid;place-items:center;min-height:225px;color:var(--soft)}
@@ -142,16 +121,11 @@ footer a:hover,td button:hover,.note a:hover{text-decoration:underline}
  .mVal{font-size:2rem}.mVal span{font-size:.92rem}
  .extra{font-size:.83rem}.grid{grid-template-columns:minmax(0,1.55fr) minmax(352px,1fr)}
  .dayBtn{gap:7px}.weatherIcon.large{width:84px;margin-left:4px}
- .readout{min-height:90px;gap:12px}.hero{gap:11px}
- .condition strong{font-size:1.4rem}
 }
 @media (max-width:970px){
  .brand{font-size:1.2rem;gap:7px}.brand img{width:37px}.head{height:68px}
  nav{gap:17px}nav a{font-size:.94rem}.state{font-size:.81rem}
  .controls{gap:0}.controls button:last-child{margin-left:3px}
- .hero{min-height:242px;background-size:auto,auto 107%;background-position:center,60% center}
- .stationLine>span{font-size:.83rem}
- .temp{font-size:4.7rem}.extremes{font-size:.94rem;gap:14px}.extremes span:last-child{padding-left:14px}
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:17px 22px;gap:6px}.dial{width:76px;right:7%}
  .grid,.forecastPage{grid-template-columns:1fr}
  .grid .left{display:contents}.grid .summary{order:3}
@@ -162,13 +136,7 @@ footer a:hover,td button:hover,.note a:hover{text-decoration:underline}
  nav{order:3;width:100%;height:49px;justify-content:space-between;margin-top:3px;padding:0 6px}
  .shell{--gap:13px;--pad:18px;--round:16px}
  main.wrap{padding-top:17px}
- .stationLine{align-items:flex-start;gap:6px;flex-direction:column}
- .stationLine>span{border:none;padding:0}
- .hero{padding:24px;min-height:244px;background-position:center,63% center;gap:8px}
- .temp{font-size:4.2rem}
- .readout{gap:7px}.weatherIcon.large{width:70px;height:76px;margin:0}
- .condition strong{font-size:1.18rem}.condition span{font-size:.87rem}
- .extremes{font-size:.87rem;gap:14px}.extremes span:last-child{font-size:.84rem;padding-left:13px}
+ .weatherIcon.large{width:70px;height:76px;margin:0}
  .tick.minor{display:none}
  .plot{height:156px}
  footer.wrap{flex-direction:column;align-items:flex-start;gap:4px}
@@ -179,16 +147,8 @@ footer a:hover,td button:hover,.note a:hover{text-decoration:underline}
  .brand{font-size:1.13rem;gap:6px;letter-spacing:0}.brand img{width:34px}
  .controls button:last-child{width:32px;height:32px;margin-left:1px}
  nav{gap:0;padding:0 2px;height:46px}nav a{font-size:.93rem}
- .hero{border-radius:17px;position:relative;padding:20px;min-height:288px;justify-content:flex-start;background-image:linear-gradient(180deg,#087adff2,#077fdfe6 41%,transparent 73%),url('/macau.webp');background-repeat:no-repeat;background-size:100% 100%,auto 59%;background-position:center,85% bottom;gap:9px}
- .dark .hero{background-color:#12386d;background-image:linear-gradient(180deg,#12386d,#12386d 41%,#0a285160 80%),url('/macau.webp')}
- .stationLine{gap:8px}summary{font-size:1.08rem;gap:5px}summary svg{width:19px}
- .stationLine>span{font-size:.8rem}
- .temp{font-size:3.64rem}.temp sup{margin:8px 0 0 4px}
+ summary{font-size:1.08rem;gap:5px}summary svg{width:19px}
  .weatherIcon.large{width:63px;height:62px;margin-left:5px}
- .readout{min-height:67px;gap:9px}
- .condition{gap:1px}.condition strong{font-size:1.16rem}.condition span{font-size:.83rem}
- .extremes{gap:10px;background:#0756a270;border-radius:8px;padding:6px 9px;font-size:.81rem;backdrop-filter:blur(4px)}
- .extremes span{gap:3px}.extremes span:last-child{font-size:.78rem;padding-left:9px}.extremes svg,.extremes span:last-child svg{width:14px;height:15px}
  .metric{padding:15px 13px;gap:7px}.dial{width:43px;top:48%;right:6%}.metric:nth-child(4) .dial{width:29px;top:22%}
  .mTitle{font-size:.9rem;gap:6px}.mTitle svg{width:17px;height:17px}.mVal{font-size:1.73rem}.mVal span{margin-left:4px;font-size:.81rem}
  .extra{font-size:.78rem;white-space:nowrap;letter-spacing:-.02em}
@@ -198,33 +158,24 @@ footer a:hover,td button:hover,.note a:hover{text-decoration:underline}
  .date{font-size:.83rem}.week.full .sectionHead{align-items:flex-start;flex-direction:column}
  .plot{margin:25px 17px 71px;height:139px}
  .groups{gap:2px}.groups button{padding:7px 10px}
- .summary p,.note,.alert p{font-size:.92rem}
+ .summary p,.note{font-size:.92rem}
  .credit,.xlabel{font-size:.8rem}
  .toast{max-width:94%;white-space:normal;width:max-content}
 }
 @media(max-width:385px){
  .wrap{width:calc(100% - 20px)}.shell{--gap:10px;--pad:13px}
- .hero{padding:17px 13px}.temp{font-size:3.3rem}.extremes{gap:7px;padding:6px}
  .dial{width:37px}.metric{padding:13px 10px}.mVal{font-size:1.54rem}
  .state{font-size:.77rem;gap:5px}.brand{font-size:1rem}
  .dayBtn{gap:4px}.tabs button{padding:5px 7px}.extra{font-size:.76rem}
 }
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-
 @media(min-width:971px) and (max-width:1090px){.metric:nth-child(4) .dial{width:21%;right:4%}.metric:nth-child(4) .mVal{font-size:1.88rem}}
-@media(max-width:590px){.hero{background-color:#087fdd}.extremes{background:#0756a260}.readout{max-width:100%}.condition strong{font-size:1.08rem}.condition{min-width:0}.condition span{white-space:nowrap}}
-@media(max-width:350px){.dial{display:none}.extremes{gap:4px;padding:5px 3px}.extremes span:last-child{padding-left:4px}.extra{white-space:normal}.brand{gap:3px}.controls button{width:30px}}
-
+@media(max-width:350px){.dial{display:none}.extra{white-space:normal}.brand{gap:3px}.controls button{width:30px}}
 .connection{min-height:235px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;color:var(--text)}
 .connection svg,.connection a{color:var(--accent)}
 .connection button{color:white;background:#096ed3;border-radius:10px;padding:10px 16px;margin-right:18px}
 @media(max-width:405px){.controls .state{max-width:76px;white-space:normal;line-height:1.3}.state:before{flex:none}.controls button:last-child{margin-left:1px}}
-
 @media(max-width:460px){nav a{font-size:clamp(.77rem,3.55vw,.92rem)}nav em{top:0;right:-6px;font-size:.67rem;line-height:14px;width:14px}}
-.alert small{display:block;color:var(--soft);margin-top:7px}
-.alert p{white-space:pre-line}
-.alert .unknown svg{color:inherit}
-.alerts .sectionHead{flex-wrap:wrap}
 .srText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .metric:hover,.metric:focus-visible{border-color:var(--blue)}
 .mTitle svg:last-child{color:var(--soft);width:14px}

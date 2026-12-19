@@ -107,3 +107,23 @@
 @media(max-height:625px){.wideMap .mapView{min-height:0}.wideMap .legend{padding:6px;gap:6px}}
 @media(min-width:626px) and (max-width:1070px){.mapTools{display:flex;bottom:25px}.mapTools button:not(:last-child){border:0;border-right:1px solid var(--line)}}
 @media(min-width:626px){.wideMap .mapTools{display:grid}.wideMap .mapTools button:not(:last-child){border:0;border-bottom:1px solid var(--line)}}
+.stationSheet{position:fixed;inset:auto 0 0;margin:0 auto;max-height:min(82dvh,810px);width:min(100%,555px);max-width:none;outline:none;background:var(--panel);color:var(--ink);padding:0;border:0;border-radius:22px 22px 0 0;overscroll-behavior:contain;box-shadow:0 -7px 40px #00122c30}
+.stationSheet::backdrop{background:#061b35a1}
+body:has(.stationSheet[open]){overflow:hidden}
+.stationSheet[open]{animation:sheetRise .2s ease-out}
+@keyframes sheetRise{from{transform:translateY(45px);opacity:.55}}
+@media(prefers-reduced-motion:reduce){.stationSheet[open]{animation:none}}
+.stationSheet .stationCard.panel{display:flex;gap:0;box-shadow:none;border:none;padding:10px 19px calc(20px + env(safe-area-inset-bottom,0px))}
+.stationSheet .siteTop{position:sticky;top:0;background:var(--panel);padding-block:6px;z-index:1}
+.stationSheet .siteTop .dismissSheet{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--bg);color:var(--text);margin-left:5px}
+.stationSheet .stationChoice{margin-top:5px}
+.stationSheet .spot{margin-top:12px}
+.stationSheet .readings button{padding:10px 0}
+.stationSheet .recordPlot{padding-top:15px}
+.stationSheet .bridgeInfo{margin-bottom:3px}
+.stationSheet .openSite{min-height:44px}
+@media(max-width:625px){
+ .stationsPage .groups{display:grid;grid-template-columns:auto auto auto auto auto auto;gap:3px}
+ .stationsPage .groups button{padding:8px 1px;font-size:clamp(.75rem,3.4vw,.88rem)}
+ .stationsPage .layerBar button{min-height:38px}
+}

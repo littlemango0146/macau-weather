@@ -3,8 +3,7 @@
 .mapStyleRow .tabs button:hover{color:var(--accent)}
 .mapStyleRow>span{font-size:.84rem;color:var(--text);white-space:nowrap}
 .mapStyleRow time{color:var(--soft);margin-right:12px}
-.plainMap .mapView{--outlying:#f0f1f3;--bridges:#acb2ba;--islands:#c7cbd0;--streets:#fff;--sea:#fff;background:var(--sea);min-height:624px}
-.dark .plainMap .mapView{--outlying:#202f43;--bridges:#7f95ad;--islands:#465a70;--streets:#697d92;--sea:#132135}
+.plainMap .mapView{background:var(--sea);min-height:624px}
 .outlineBase,.districtName{position:absolute;pointer-events:none}
 .districtName{white-space:nowrap;transform:translate(-50%,-50%);letter-spacing:.08em;font-size:.85rem;font-weight:600;color:#767e89}
 .minorPlace{font-size:.75rem;letter-spacing:0;font-weight:500;color:#858995;text-shadow:0 0 3px var(--sea),0 0 2px var(--sea)}
@@ -12,7 +11,6 @@
 .observationTag{position:absolute;white-space:nowrap;display:grid;justify-items:center;align-content:center;transform:translate(-50%,-50%);line-height:1.26;gap:2px;color:var(--ink);font-weight:750;z-index:2;border-radius:6px}
 .observationTag span{text-shadow:0 0 2px var(--sea),0 0 3px var(--sea),0 0 5px var(--sea),0 0 5px var(--sea)}
 .observationTag b{min-width:var(--badgeWidth);background:var(--chip);font-size:1.21em;line-height:1.4;font-weight:700;padding:1px 5px;border-radius:4px;box-shadow:0 0 0 1.25px var(--sea),0 1px 4px #172a4720}
-.observationTag[aria-pressed=true] b,.observationTag:hover b{box-shadow:0 0 0 1.5px var(--sea),0 0 0 3.5px var(--accent),0 2px 6px #0336774d}
 .observationTag[aria-pressed=true] span{color:var(--accent)}
 .plainMap .mapTools{top:14px;right:14px;bottom:auto;display:grid;border:1px solid var(--line);box-shadow:0 2px 6px #0f24451a}
 .plainMap .mapTools button:not(:last-child){border:0;border-bottom:1px solid var(--line)}
@@ -59,4 +57,21 @@
  .wideMap .thermal>div,.wideMap .thermal span{display:flex;gap:6px;height:auto}
  .wideMap .thermal span i{border-radius:2px;height:10px}
  .wideMap .thermal b{display:none}
+}
+.plainMap .mapView{--outlying:#edf0f2;--islands:#ccd4db;--sea:#f8fcff;--bridges:#8d9fb0;--shore:#aebcc8;--streets:#f9fbff}
+.dark .plainMap .mapView{--outlying:#172a40;--islands:#344f67;--sea:#0e2034;--streets:#55738b;--bridges:#8ba8bb;--shore:#7190a8}
+.mapView.allowScroll{touch-action:pan-y}
+.plainMap .observationTag b{display:flex;align-items:center;justify-content:center;gap:3px;border-radius:8px;box-shadow:0 0 0 1.5px var(--panel),0 2px 5px #12294238;line-height:1.42;padding:1px 5px;letter-spacing:-.02em}
+.observationTag .flowArrow{height:1em;width:1em;margin-right:-1px}
+.flowArrow path{animation:flow 2.1s ease-in-out infinite}
+@keyframes flow{0%,100%{transform:translateY(-1.4px)}50%{transform:translateY(1.4px)}}
+@media(prefers-reduced-motion:reduce){.flowArrow path{animation:none}}
+.plainMap .observationTag[aria-pressed=true] b,.plainMap .observationTag:hover b{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent),0 3px 9px #01326455}
+.plainMap .observationTag[aria-pressed=true]{z-index:3}
+.observationTag span{font-weight:700}
+.districtName{color:#536374}
+.windNote{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.8rem;background:var(--sea);color:var(--soft);padding:6px 0}
+@media(max-width:625px){
+ .plainMap .mapTools button{width:34px;height:35px}
+ .observationTag b{font-size:1.14em}
 }

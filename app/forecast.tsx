@@ -15,6 +15,14 @@ function path(p:number[][]){
  }
  return d
 }
+export function HourStrip({data,now}:{data:Hourly,now:number}){
+ const hrs=data.hours.filter(h=>epoch(h.time)>now).slice(0,6)
+ if(!hrs.length||hrs.every(h=>h.temp==null))return null
+ return <a href="#forecast?hours" className="hourStrip panel">
+  <div><strong>逐小時預報</strong><span>完整趨勢 ›</span></div>
+  <div>{hrs.map(h=><div key={h.time}><small>{h.time.slice(11,16)}</small><WeatherIcon code={h.icon}/><b>{fmt(h.temp)}°</b></div>)}</div>
+ </a>
+}
 export function Chart({data,now,failed}:{data:Hourly,now:number,failed:boolean}){
  const [mode,set]=useState(0),[hover,show]=useState<number|null>(null)
  const [,key,unit,color]=modes[mode]

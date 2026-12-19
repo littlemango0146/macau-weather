@@ -1,5 +1,4 @@
 .homeLead{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,24vw,310px);gap:var(--gap)}
-.homeLead .hero{background-size:cover;background-position:center}
 .homeLead .metrics{grid-column:1/-1}
 .miniWrap{position:relative;min-width:0;background:#172b3b;border-radius:var(--round);overflow:hidden}
 .miniRadar{display:grid;place-items:center;position:absolute;inset:0 0 18px;container-type:size;color:white}
@@ -35,7 +34,6 @@
 .rainRow small,.rainRow svg{color:var(--soft)}
 @media(max-width:970px){
  .homeLead{grid-template-columns:minmax(0,1fr) 250px}
- .homeLead .hero{background-position:60% center}
  .peaks>div:last-child a{padding:0 7%}
  .miniWrap>small{font-size:9px}
 }
@@ -50,35 +48,16 @@
  .rainRow div{grid-column:2/4;grid-row:2;height:6px}
  .rainLead{padding:12px}
  .rainLead span,.rainBoard p{font-size:.82rem}
- .analysis .anaTabs button{flex-direction:column;gap:5px;font-size:clamp(.72rem,3vw,.89rem);padding:9px 0}
 }
 @media(max-width:590px){
- .homeLead .hero{background-size:100% 100%,auto 59%;background-position:center,85% bottom;min-height:264px}
 .rainPeriods{gap:5px}
  .rainPeriods button{font-size:.85rem}
  .moreWeather{font-size:.84rem}
- .homeLead .condition span{font-size:clamp(.69rem,3.2vw,.86rem)}
  .peaks span{font-size:.82rem}
 }
-.homeLead .temp{white-space:nowrap}
-.homeLead .readout,.homeLead .extremes{text-shadow:0 1px 5px #003c7d80}
-.homeLead .condition{padding:5px 8px;background:#00438444;border-radius:9px}
 .method summary{font-size:.92rem;color:var(--accent)}
 .method summary:after{content:' ＋'}
 .method[open] summary:after{content:' －'}
 @media(max-width:890px){
  .homeOutlook .chart{order:2}
- .homeLead .extremes{background:#064e94aa;border-radius:8px;padding:7px}
-}
-@media(max-width:590px){
- .homeLead .readout{gap:6px}
- .homeLead .weatherIcon.large{width:15vw;max-width:62px;margin:0}
- .homeLead .condition{padding:5px 4px}
- .homeLead .temp{font-size:min(14.5vw,3.8rem)}
- .homeLead .extremes{padding:6px 4px}
-}
-@media(max-width:355px){
- .homeLead .weatherIcon.large{width:13vw}
- .homeLead .condition strong{font-size:.97rem}
- .homeLead .extremes{font-size:.76rem}
 }

@@ -26,12 +26,12 @@ const overlap=(a:Box,b:Box)=>Math.abs(a.x-b.x)*2<a.w+b.w&&Math.abs(a.y-b.y)*2<a.
 export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,unit,metric,wind}:Props){
  const small=w<550,compact=w<360||h<465
  const scale=k/420,cx=w/2+ox,cy=h/2+oy
- const guard:Box[]=[{x:w-75,y:h-14,w:162,h:30},{x:w-25,y:75,w:55,h:156}]
+ const guard:Box[]=[{x:w-104,y:h-12,w:214,h:26},{x:w-25,y:75,w:60,h:172}]
  if(w>=690&&metric==='temp')guard.push({x:w-70,y:h-159,w:146,h:270})
  const occupied:Box[]=[...guard]
  const textSize=compact?11.5:small?12.5:14
- const valueWidth=metric==='pressure'?(small?62:72):small?48:57
- const labelHeight=compact?39:small?43:48
+ const valueWidth=wind?(compact?59:small?63:72):metric==='pressure'?(small?62:72):small?48:57
+ const labelHeight=compact?41:small?44:49
  // Work in screen pixels so text stays readable when zooming. Displaced labels
  // retain a small leader to the station's geographic point.
  const labels=[...points].sort((a,b)=>a.y-b.y||a.x-b.x).map(p=>{
@@ -49,7 +49,7 @@ export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,u
   }
   tryAt(aimX,aimY)
   if(!best){
-   for(let r=1;r<=32&&score>(r*5-5)**2;r++){
+   for(let r=1;r<=Math.ceil(Math.max(w,h)/5)&&score>(r*5-5)**2;r++){
     for(let i=-r;i<=r;i++){
      tryAt(aimX+i*5,aimY-r*5);tryAt(aimX+i*5,aimY+r*5)
      tryAt(aimX-r*5,aimY+i*5);tryAt(aimX+r*5,aimY+i*5)
@@ -64,8 +64,8 @@ export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,u
  <svg className="outlineBase" viewBox="0 0 1260 798" aria-hidden="true" style={{width:3*k,height:1.9*k,left:cx-1.5*k,top:cy-.95*k}}>
  <g fillRule="evenodd" strokeLinejoin="round">
  <path d={geometry.coast} fill="var(--outlying)"/>
- <path d={geometry.crossings} fill="var(--bridges)"/>
- <path d={geometry.city} fill="var(--islands)" stroke="var(--islands)" strokeWidth=".55"/>
+ <path d={geometry.crossings} fill="var(--bridges)" stroke="var(--bridges)" strokeWidth=".8"/>
+ <path d={geometry.city} fill="var(--islands)" stroke="var(--shore)" strokeWidth=".86"/>
  <path d={geometry.avenues} fill="none" stroke="var(--streets)" strokeWidth=".85"/>
  </g></svg>
  {places.map(([name,u,v],i)=>{
@@ -81,10 +81,14 @@ export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,u
  </svg>
  {labels.map(({label,s,v,pos,color})=>{
   const value=fmt(v,metric==='rh'?0:1)
-  const text=s.name+' · '+title+' '+(v==null?'未提供':value+' '+unit)
+  const showWind=wind&&v!=null&&s.wind!=null&&s.wind>0&&s.angle!=null&&s.angle>=0&&s.angle<=360
+  const text=s.name+' · '+title+' '+(v==null?'未提供':value+' '+unit)+(showWind?' · 風向 '+s.dir:'')
   return <button key={s.code} type="button" className="observationTag" aria-pressed={s.code===selected.code} aria-label={text} title={text} onClick={()=>onPick(s.code)}
     style={{left:pos.x,top:pos.y,fontSize:textSize,'--chip':color,'--badgeWidth':valueWidth+'px'} as CSSProperties}>
-    <span>{label}</span><b style={{color:metric==='temp'&&v!==null?'#142135':'#fff'}}>{value}</b>
+    <span>{label}</span><b style={{color:metric==='temp'&&v!==null?'#142135':'#fff'}}>{value}
+    {showWind&&<svg className="flowArrow" aria-hidden="true" viewBox="-10 -10 20 20" style={{transform:'rotate('+s.angle+'deg)'}}>
+     <path d="M-1.6-8H1.6V.6L7-1 0 8-7-1-1.6.6Z" fill="currentColor"/>
+    </svg>}</b>
   </button>
  })}
  </>

@@ -1,21 +1,28 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {ChartSpline,Radar,Satellite,Zap,CloudRainWind,ChevronLeft,ChevronRight,Play,Pause,Maximize2,ExternalLink,BookOpen,RefreshCw,X,Clock3,Layers} from 'lucide-react'
+import {ChartSpline,Orbit,Radar,Satellite,Zap,CloudRainWind,ChevronLeft,ChevronRight,Play,Pause,Maximize2,ExternalLink,BookOpen,RefreshCw,X,Clock3,Layers} from 'lucide-react'
 import {products,initialIndex,type Album,type Albums,type Group} from '../lib/imagery'
 import {epoch,local} from '../lib/weather'
 import {radar,cloud,fetchImages,preload} from '../lib/remote-images'
 import {Upper,Models} from './forecast-lab'
 import {RadarZoom} from './radar-zoom'
+import {Cyclone} from './cyclone'
 import {RainMonitor} from './insights'
 import type {Report} from '../lib/weather'
 import {Picture} from './regional'
 import './analysis.css'
 
-const groups=[
+const monitoring=[
  {key:'radarMap',label:'天氣雷達',icon:Radar},
  {key:'satellite',label:'氣象衛星',icon:Satellite},
  {key:'lightning',label:'閃電定位',icon:Zap},
- {key:'forecast',label:'預測天氣圖',icon:CloudRainWind}
+ {key:'rain',label:'降雨監測',icon:CloudRainWind}
+] as const
+const professional=[
+ {key:'forecast',label:'預測天氣圖',icon:CloudRainWind},
+ {key:'upper',label:'高空天氣圖',icon:Layers},
+ {key:'models',label:'數值預報',icon:ChartSpline},
+ {key:'cyclone',label:'熱帶氣旋',icon:Orbit}
 ] as const
 const info={
  radarMap:[
@@ -51,21 +58,30 @@ function warmGroup(group:Group){
   }
  }).catch(()=>{})
 }
-export function Analysis({refreshKey,report,view}:{refreshKey:number,report:Report|null,view:string}){
- const rain=view==='rain',upper=view==='upper',models=view==='models',extra=rain||upper||models
- const [group,select]=useState<Group>('radarMap'),[variant,change]=useState(0)
+export function Analysis({refreshKey,report,view,signal}:{refreshKey:number,report:Report|null,view:string,signal:string}){
+ const rain=view==='rain',upper=view==='upper',models=view==='models',cyclone=view==='cyclone',extra=rain||upper||models||cyclone
+ const pro=professional.some(p=>p.key===view)
+ const group:Group=view==='satellite'||view==='lightning'||view==='forecast'?view:'radarMap'
+ const [variant,change]=useState(0)
  const [fallback,setFallback]=useState(false)
  const switchTo=(i:number)=>{change(i);setFallback(false)}
  const id=group+'/'+products[group][variant]
  const [,title,hint]=info[group][variant]
  return <section className="analysis">
-  <div className="anaTitle"><h2><Layers/>天氣分析</h2>
-   <div className="anaTabs" role="group" aria-label="分析類別">{groups.map(g=><button key={g.key} onPointerEnter={()=>warmGroup(g.key)} onFocus={()=>warmGroup(g.key)} aria-pressed={!extra&&group===g.key} onClick={()=>{if(extra)location.hash='analysis';if(extra||group!==g.key){select(g.key);switchTo(0)}}}><g.icon size={18}/>{g.label}</button>)}<button aria-pressed={rain} onClick={()=>{setFallback(false);location.hash='analysis?rain'}}><CloudRainWind size={18}/>降雨監測</button>
-    <button aria-pressed={upper} onClick={()=>{setFallback(false);location.hash='analysis?upper'}}><Layers size={18}/>高空天氣圖</button>
-    <button aria-pressed={models} onClick={()=>{setFallback(false);location.hash='analysis?models'}}><ChartSpline size={18}/>數值預報</button></div>
+  <div className="analysisNav">
+   <div className="analysisMode" role="group" aria-label="分析類別">
+    <a href={pro?'#analysis':'#analysis'+(view?'?'+view:'')} aria-current={!pro?'page':undefined}>實況監測</a>
+    <a href={pro?(cyclone?'#cyclone':'#analysis?'+view):'#analysis?forecast'} aria-current={pro?'page':undefined}>專業分析</a>
+   </div>
+   <div className="analysisTools" role="group" aria-label={pro?'專業分析':'實況監測'}>
+    {(pro?professional:monitoring).map(({key,label,icon:Icon})=>{
+     const warm=()=>{if(key==='satellite'||key==='lightning'||key==='forecast'||key==='radarMap')warmGroup(key)}
+     return <a key={key} href={key==='cyclone'?'#cyclone':key==='radarMap'?'#analysis':'#analysis?'+key} onPointerEnter={warm} onFocus={warm} aria-current={key===(extra?view:group)?'page':undefined}><Icon size={18}/>{label}</a>
+    })}
+   </div>
   </div>
   {!extra&&fallback&&<p role="status" className="anaNote">新圖源暫時無法載入，已切換至澳門氣象局原圖。</p>}
-  {upper?<Upper refreshKey={refreshKey}/>:models?<Models refreshKey={refreshKey}/>:rain?(report?<RainMonitor {...{report,refreshKey}}/>:<div className="panel empty">尚未取得測站資料，請稍後重新整理。</div>):<Viewer key={id} fallback={()=>{setFallback(true);change(1)}} {...{id,group,title,hint,refreshKey}} variants={<div className="anaSwitch" role="group" aria-label="圖像種類">{info[group].map(([name],i)=><button key={name} onClick={()=>switchTo(i)} aria-pressed={i===variant}>{name}</button>)}</div>}/>}
+  {cyclone?<Cyclone {...{refreshKey,signal}}/>:upper?<Upper refreshKey={refreshKey}/>:models?<Models refreshKey={refreshKey}/>:rain?(report?<RainMonitor {...{report,refreshKey}}/>:<div className="panel empty">尚未取得測站資料，請稍後重新整理。</div>):<Viewer key={id} fallback={()=>{setFallback(true);change(1)}} {...{id,group,title,hint,refreshKey}} variants={<div className="anaSwitch" role="group" aria-label="圖像種類">{info[group].map(([name],i)=><button key={name} onClick={()=>switchTo(i)} aria-pressed={i===variant}>{name}</button>)}</div>}/>}
  </section>
 }
 
@@ -180,7 +196,7 @@ function Viewer({id,group,title,hint,variants,refreshKey,fallback}:{fallback:()=
     {album&&<p className="anaIssued"><Clock3 size={15}/>{id===cloud?'最新觀測':'圖集更新於'} {short(album.issued)}</p>}
     {((album&&delayed)||stale)&&<p className="anaNote">{delayed?'未能更新，保留上次載入的圖像。':id==='satellite/VIS'?'可見光圖暫未更新，夜間可切換至紅外線。':'圖集已有延遲，請留意圖上日期及時間。'}</p>}
    </section>
-   <section className="panel anaHint"><h3><BookOpen size={19}/>讀圖提示</h3><p>{hint}</p>
+   <section className="panel anaHint"><details><summary><BookOpen size={19}/>讀圖提示</summary><p>{hint}</p></details>
    <a href={source} rel="noreferrer" target="_blank">{name} <ExternalLink size={14}/></a></section>
   </aside>
   <dialog ref={dialog} className="anaDialog" aria-label={title} onKeyDown={e=>{if((e.target as HTMLElement).tagName==='INPUT')return;if(e.key==='ArrowRight')step(Math.min(n-1,index+1));if(e.key==='ArrowLeft')step(Math.max(0,index-1))}}>

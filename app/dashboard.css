@@ -1,0 +1,165 @@
+.bottomNav,.hourStrip{display:none}
+.homeLinks{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;color:var(--accent);font-size:.91rem;font-weight:600}
+.homeLinks a{display:flex;align-items:center;gap:6px;min-height:34px}
+.homeAlert{display:flex;align-items:center;gap:12px}
+.homeAlert .signalBanner{flex:1}
+.homeAlert:has(>.homeLinks:empty):not(:has(.signalBanner)),.homeLinks:empty{display:none}
+.homeLinks a{padding:9px 14px;border-radius:12px;background:var(--pale);min-height:44px}
+.homeLinks a:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+@media(max-width:770px){
+ .homeAlert{gap:7px;flex-wrap:wrap}
+ .homeAlert .signalBanner{min-width:min(100%,231px)}
+ .homeLinks{gap:7px}
+ .homeLinks a{padding:8px 10px;min-height:43px;font-size:.82rem}
+ .homeLinks a>svg:last-child{display:none}
+ .homeAlert:has(.signalTag+.signalTag,.homeLinks a+a) .signalBanner{flex-basis:100%}
+}
+@media(max-width:360px){
+ .homeAlert .signalBanner{min-width:198px;padding-inline:7px;gap:4px}
+ .homeAlert .signalTag,.homeAlert .signalBanner>div{gap:6px;font-size:.86rem}
+ .homeAlert .signalBanner b{font-size:.78rem;gap:0}
+ .homeLinks a{padding-inline:8px;gap:3px}
+ .homeLinks svg{display:none}
+ .homeLinks a:only-child{font-size:.8rem}
+}
+.skyCard{position:relative;border-radius:var(--round);min-height:clamp(278px,24vw,325px);padding:28px 4%;color:white;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:17px;text-shadow:0 2px 7px #04204e40}
+.skyCard>:not(.sky){position:relative}
+.skyHeading,.skyBody,.skyDescription strong,.skyRange,.skyRange span{display:flex;align-items:center}
+.skyHeading{gap:20px;flex-wrap:wrap}
+.skyHeading summary{font-size:1.22rem;padding:6px 0;min-height:38px}
+.skyHeading>span{font-size:.91rem;font-weight:500;opacity:.94}
+.skyBody{gap:26px}
+.degrees{font:500 clamp(5.4rem,7.3vw,6.7rem)/1 Arial,sans-serif;letter-spacing:-.07em;white-space:nowrap}
+.degrees sup{font-size:.32em;display:inline-block;vertical-align:top;margin:.24em 0 0 .17em;letter-spacing:-.04em}
+.skyDescription{display:grid;gap:5px;font-size:1.01rem;font-weight:500}
+.skyDescription strong{font-size:1.42rem;gap:9px;line-height:1.24}
+.skyDescription .weatherIcon.large{margin:0;width:49px;height:46px}
+.skyRange{gap:16px;text-shadow:0 1px 4px #00152f88;font-size:1rem;font-weight:550}
+.skyRange span{gap:5px}
+.skyRange svg{height:16px;width:16px;stroke-width:2.6}
+.skyCard>small{padding:3px 8px;border-radius:7px;background:#09264899}
+.homeLead .metrics{background:var(--panel);border:1px solid var(--line);border-radius:var(--round);gap:0;overflow:hidden}
+.homeLead .metric{box-shadow:none;border:0;border-radius:0;gap:7px;padding:20px 9%}
+.homeLead .metric+.metric{border-left:1px solid var(--line)}
+.homeLead .metric:hover{background:var(--pale)}
+.homeLead .metric:focus-visible{outline-offset:-4px}
+.homeLead .metric .dial{width:21%;right:8%}
+.homeLead .mVal{font-size:clamp(1.7rem,2.25vw,2.1rem)}
+.homeLead .mVal span{font-size:.85rem}
+.homeLead .metric:nth-child(4) .dial{width:15%;top:27%}
+.homeLead .miniWrap{grid-column:2;grid-row:1}
+.homeLead:has(.radarMissing){grid-template-columns:minmax(0,1fr)}
+.homeLead:has(.radarMissing) .panorama{width:min(100%,980px);right:0;mask-image:linear-gradient(to right,transparent,black 32%)}
+.homeLead .radarMissing{grid-area:auto;aspect-ratio:auto;min-height:52px;width:100%;background:var(--pale)}
+.radarMissing .miniRadar{color:var(--accent);inset:0;font-size:.9rem;font-weight:550}
+.radarMissing small{display:none}
+.shell .empty,.shell .plotMessage{min-height:75px;font-size:.92rem;text-align:center}
+.chart:has(.empty){min-height:auto}
+.analysisNav,.analysisMode,.analysisMode a,.analysisTools,.analysisTools a{display:flex;align-items:center;justify-content:center}
+.analysisNav{justify-content:space-between;margin-bottom:18px;gap:12px}
+.analysisMode{padding:4px;border:1px solid var(--line);background:var(--panel);border-radius:14px;gap:3px}
+.analysisMode a,.analysisTools a{color:var(--text);font-weight:600;gap:6px;min-height:40px;padding:7px clamp(10px,1.35vw,22px);border-radius:10px;white-space:nowrap}
+.analysisTools{gap:6px}
+.analysisMode a[aria-current]{background:#076cd4;color:white}
+.analysisTools a:hover,.analysisTools a[aria-current]{background:var(--pale);color:var(--accent)}
+.analysisTools a[aria-current]{box-shadow:inset 0 0 0 1px #2484e440}
+.anaHint summary{font-size:.98rem;min-height:32px}
+.anaHint summary:after{content:"＋";margin-left:auto;color:var(--soft)}
+.anaHint details[open] summary:after{content:"－"}
+.anaHint a{margin-top:9px}
+@media(max-width:970px){
+ .skyCard{gap:13px}
+ .skyBody{gap:18px}
+ .homeLead .metric:nth-child(3){border-left:0}
+ .homeLead .metric:nth-child(n+3){border-top:1px solid var(--line)}
+ .homeLead .metric{padding:16px 6%}
+ .homeLead .metric .dial{width:53px}
+ .homeLead .mTitle{font-size:.92rem}
+ .homeLead .metric:nth-child(4) .dial{width:40px;top:37%}
+ .analysisNav{font-size:.91rem}
+ .analysisTools{gap:2px}
+ .analysisTools a{padding:7px}
+ .forecastPage.hoursFirst .chart{order:-1}
+}
+@media(max-width:890px){
+ .shell{--dock:calc(67px + env(safe-area-inset-bottom,0px));padding-bottom:calc(var(--dock) + 20px);padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+ .desktopNav{display:none}
+ .head{height:60px;padding:0;flex-wrap:nowrap}
+ .shell .bottomNav{position:fixed;inset:auto 0 0;z-index:12;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--panel);border-top:1px solid var(--line);height:var(--dock);padding:4px env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-shadow:0 -6px 25px #10253a08}
+ .shell .bottomNav a{font-size:.77rem;justify-content:center;gap:3px;flex-direction:column;color:var(--soft)}
+ .bottomNav a>span{position:relative;display:grid;place-items:center;height:29px;width:48px;border-radius:20px}
+ .bottomNav a[aria-current] span{background:var(--pale)}
+ .shell .bottomNav a[aria-current]{color:var(--accent)}
+ .bottomNav a[aria-current]:after{content:none}
+ .bottomNav em{right:-3px;top:-2px;font-size:.67rem;width:16px;line-height:16px;font-style:normal}
+ .toast{bottom:calc(var(--dock) + 14px);z-index:20}
+ html{scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+ .analysisNav{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-bottom:12px}
+ .analysisMode a,.analysisTools a{flex:1;min-height:39px;padding:5px 2px}
+ .analysisTools a{font-size:clamp(.79rem,3.36vw,.94rem)}
+ .skyCard{padding:25px 5%}
+ .skyHeading{gap:7px 16px}
+ .skyHeading summary{font-size:1.08rem}
+ .skyHeading>span{font-size:.81rem}
+ .skyDescription{font-size:.9rem}
+ .skyDescription strong{font-size:1.18rem}
+ .degrees{font-size:4.8rem}
+}
+@media(max-width:770px){
+ .homeLead .miniWrap{grid-area:auto}
+ .homeLead .hourStrip{display:grid;gap:13px;grid-row:3}
+ .homeLead:has(.hourStrip)~.homeOutlook .chart{display:none}
+ .hourStrip>div{display:flex;justify-content:space-between;align-items:center}
+ .hourStrip span{font-size:.85rem;color:var(--accent);font-weight:550}
+ .hourStrip>div>div{display:grid;justify-items:center;gap:5px}
+ .hourStrip small{font-size:.78rem;color:var(--soft)}
+ .hourStrip b{font-size:.94rem}
+ .hourStrip .weatherIcon{width:30px;height:30px}
+ .homeLead:has(.radarMissing) .panorama{width:112%;right:-4%;mask-image:linear-gradient(transparent,black 32%)}
+}
+@media(max-width:590px){
+ .shell{--round:17px}
+ main.wrap{padding-top:13px}
+ .head{height:57px}
+ .controls button,.controls button:last-child{height:37px;width:37px}
+ .skyCard{min-height:clamp(240px,64vw,303px);padding:15px 5% 74px;gap:12px;justify-content:flex-start}
+ .skyHeading{width:100%;justify-content:space-between}
+ .skyHeading summary{font-size:1rem;gap:5px}
+ .skyHeading>span{font-size:.78rem}
+ .skyBody{gap:clamp(13px,6vw,36px)}
+ .skyDescription{max-width:40vw}
+ .degrees{font-size:min(18vw,5.25rem)}
+ .skyDescription{font-size:.88rem;gap:1px}
+ .skyDescription strong{gap:6px;font-size:1.12rem}
+ .skyDescription .weatherIcon.large{width:39px;height:36px}
+ .skyRange{font-size:.83rem;gap:13px}
+ .skyRange span{gap:2px}
+ .homeLead:has(.radarMissing) .panorama{width:137%;right:-15%}
+ .homeLead .metric{gap:5px;padding:14px 8%}
+ .homeLead .metric .dial,.homeLead .metric:nth-child(4) .dial{display:none}
+ .homeLead .mVal{font-size:1.51rem;letter-spacing:-.025em}
+ .homeLead .mVal span{font-size:.78rem}
+ .homeLead .mTitle{font-size:.84rem;gap:5px}
+ .homeLead .extra{font-size:.76rem;white-space:normal}
+ .analysisTools svg{display:none}
+ .analysisMode{padding:3px}
+ .analysisTools a{min-height:37px}
+ .stationsPage .download span{display:none}
+}
+@media(max-width:360px){
+ .skyCard{padding-inline:13px;gap:8px;min-height:221px}
+ .skyHeading>span{font-size:.7rem}
+ .skyHeading summary{font-size:.93rem;gap:3px}
+ .skyCard .menu{min-width:min(260px,78vw)}
+ .skyDescription{font-size:.78rem}
+ .skyBody{gap:12px}
+ .hourStrip small{font-size:.7rem}
+ .hourStrip b{font-size:.81rem}
+ .analysisTools a{font-size:.745rem}
+ .homeLead .mVal{font-size:1.32rem}
+}
+@media(max-height:485px) and (orientation:landscape){
+ .shell{--dock:calc(43px + env(safe-area-inset-bottom,0px))}
+ .shell .bottomNav a{flex-direction:row}
+ .bottomNav a>span{width:35px}
+}

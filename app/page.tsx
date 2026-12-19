@@ -1,40 +1,53 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,CloudSun,Download,Check,RadioTower,TriangleAlert,Clock3,ArrowUpDown} from 'lucide-react'
+import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,CloudSun,Download,Check,RadioTower,TriangleAlert,ArrowUpDown,Map,CalendarDays,Bell,Layers,Wind,ArrowUpRight} from 'lucide-react'
 import {Alerts,SignalNotice} from './warnings'
 import {thermal} from '../lib/insights'
 import {MiniRadar,Highlights} from './insights'
-import {Cyclone} from './cyclone'
+import {Sky} from './sky'
+import {CycloneLink} from './cyclone'
 import {Analysis,warmRadar} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
-import {Chart,Week,download} from './forecast'
+import {Chart,Week,HourStrip,download} from './forecast'
 import {WeatherIcon,Metrics,fmt} from './visuals'
 import {epoch,local,regions,combineReports,bulletinTime,type Station,type Report,type Hourly,type TimedReport} from '../lib/weather'
 import {observations,hourlyForecast} from '../lib/live'
+import './dashboard.css'
 const sections=['天氣總覽','分區觀測','七日預報','天氣警告','天氣分析','熱帶氣旋']
 const hashes=['overview','stations','forecast','warnings','analysis','cyclone']
 const source='https://www.dsmg.gov.mo/'
 const stored=(key:string)=>{try{return localStorage.getItem('mw:'+key)}catch{return null}}
 const save=(key:string,value:string)=>{try{localStorage.setItem('mw:'+key,value)}catch{}}
-function dateText(time:string){const d=new Date(time.slice(0,10)+'T00:00:00Z');return d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日　星期'+'日一二三四五六'[d.getUTCDay()]}
-function Hero({s,report,onSelect,stale}:{s:Station,report:Report,onSelect:(code:string)=>void,stale:boolean}){
+const mobileNav=[[0,CloudSun,'首頁'],[1,Map,'分區'],[4,Layers,'分析'],[2,CalendarDays,'預報'],[3,Bell,'警告']] as const
+function dateText(time:string){
+ const d=new Date(time.slice(0,10)+'T00:00:00Z')
+ return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日　週'+'日一二三四五六'[d.getUTCDay()]
+}
+function Hero({s,report,onSelect,stale,cyclone,now}:{s:Station,report:Report,onSelect:(code:string)=>void,stale:boolean,cyclone:boolean,now:number}){
  const ref=useRef<HTMLDetailsElement>(null)
  useEffect(()=>{const close=(e:PointerEvent)=>{if(ref.current&&!ref.current.contains(e.target as Node))ref.current.open=false};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
  const {apparent,heat}=thermal(s)
- const showBrief=Math.abs(epoch(report.briefTime)-epoch(s.time))<7200000
- return <section className="hero">
- <div className="stationLine">
+ const showBrief=!stale&&Math.abs(epoch(report.briefTime)-now)<7200000
+ const time=stale?s.time:local(now)
+ return <section className="skyCard">
+ <Sky time={time} code={showBrief?report.icon:''} description={showBrief?report.weather:''} cyclone={cyclone}/>
+ <div className="skyHeading">
  <details ref={ref} onKeyDown={e=>{if(e.key==='Escape'&&ref.current)ref.current.open=false}}>
- <summary aria-label={'切換測站，現為'+s.name}><MapPin size={22} strokeWidth={2.25}/>{s.region} · {s.name}<ChevronDown size={18}/></summary>
+ <summary aria-label={'切換測站，現為'+s.name}><MapPin size={19}/>{s.region} · {s.name}<ChevronDown size={17}/></summary>
  <div className="menu">{report.stations.filter(x=>x.temp!=null).map(x=><button key={x.code} aria-label={x.region+x.name} aria-pressed={x.code===s.code} onClick={()=>{onSelect(x.code);if(ref.current)ref.current.open=false}}><small>{x.region}</small>{x.name}{s.code===x.code&&<Check size={16}/>}</button>)}</div>
  </details>
- <span>{dateText(s.time)}</span></div>
- <div className="readout"><a className="temp" href={'#stations?station='+s.code+'&layer=temp'} title="查看各站氣溫">{fmt(s.temp)}<sup>°C</sup></a>
- {showBrief&&report.weather&&<WeatherIcon code={report.icon} desc={report.weather} large/>}
- <div className="condition" title="陰涼處體感溫度依氣溫、濕度和風速估算"><strong>{showBrief?report.weather:''}</strong><span>{apparent!=null?'體感約 '+fmt(apparent)+'°C':s.feel}</span>{heat!=null&&<span>酷熱指數 {fmt(heat)}°C</span>}</div>
+ <span>{dateText(time)}</span></div>
+ <div className="skyBody">
+ <a className="degrees" href={'#stations?station='+s.code+'&layer=temp'} title="查看各站氣溫">{fmt(s.temp)}<sup>°C</sup></a>
+ <div className="skyDescription">
+ {showBrief&&report.weather&&<strong><WeatherIcon code={report.icon} desc={report.weather} large/>{report.weather}</strong>}
+ <span title="陰涼處體感溫度依氣溫、濕度和風速估算">{apparent!=null?'體感約 '+fmt(apparent)+'°C':s.feel}</span>
+ {heat!=null&&<span>酷熱指數 {fmt(heat)}°C</span>}
  </div>
- <div className="extremes"><span><ArrowUp/>最高 {fmt(s.hi)}°</span><span><ArrowDown/>最低 {fmt(s.lo)}°</span><span><Clock3/>{s.time.slice(11)} {stale?'記錄':'觀測'}</span></div>
+ </div>
+ <div className="skyRange"><span><ArrowUp/>最高 {fmt(s.hi)}°</span><span><ArrowDown/>最低 {fmt(s.lo)}°</span></div>
+ {(stale||report.time!==s.time)&&<small>{s.time} {stale?'記錄':'觀測'}</small>}
  </section>
 }
 function Stations({report,select,initial,refreshKey,query}:{query:string,refreshKey:number,report:Report,select:(code:string)=>void,initial:string}){
@@ -43,13 +56,13 @@ function Stations({report,select,initial,refreshKey,query}:{query:string,refresh
  const top=useRef<HTMLDivElement>(null)
  const geo:Record<string,number[]>=positions
 
- const [group,filter]=useState('全部'),[sort,order]=useState<{key:'temp'|'rh'|'wind'|'gust'|'rain'|'total'|'pressure',ascending:boolean}|null>(null)
+ const [group,filter]=useState(params.get('area')==='bridges'?'橋樑':'全部'),[sort,order]=useState<{key:'temp'|'rh'|'wind'|'gust'|'rain'|'total'|'pressure',ascending:boolean}|null>(null)
  const rows=report.stations.filter(x=>x.region===group||group==='全部')
  if(sort)rows.sort((a,b)=>{const x=a[sort.key],y=b[sort.key];return x===null?y===null?0:1:y===null?-1:(sort.ascending?1:-1)*(x-y)})
  const cols=[['temp','氣溫 °C'],['rh','濕度 %'],['wind','風速 km/h'],['gust','陣風 km/h'],['rain','小時雨量 mm'],['total','累積雨量 mm'],['pressure','氣壓 hPa']] as const
  const selected=rows.find(x=>x.code===chosen)??rows[0]
  return <div ref={top} className="stationsPage"><div className="sectionHead"><h2><RadioTower/>分區觀測<small>{rows.filter(x=>geo[x.code]).length} 個站點</small></h2>
- <button className="download" onClick={()=>download('澳門各區觀測_'+report.time.slice(0,10),[['測站','分區','經度','緯度','觀測時間','風向',...cols.map(c=>c[1])],...rows.map(r=>[r.name,r.region,...(geo[r.code]||[null,null]),r.time,r.dir,...cols.map(c=>r[c[0]])])])}><Download size={17}/>匯出 CSV</button></div>
+ <button title="匯出 CSV" aria-label="匯出各站 CSV" className="download" onClick={()=>download('澳門各區觀測_'+report.time.slice(0,10),[['測站','分區','經度','緯度','觀測時間','風向',...cols.map(c=>c[1])],...rows.map(r=>[r.name,r.region,...(geo[r.code]||[null,null]),r.time,r.dir,...cols.map(c=>r[c[0]])])])}><Download size={17}/><span>匯出 CSV</span></button></div>
  <div className="groups">{['全部',...regions].map(g=><button key={g} aria-pressed={g===group} onClick={()=>filter(g)}>{g}</button>)}</div>
  {selected&&<StationMap initialLayer={params.get('layer')} allStations={report.stations} rows={rows} selected={selected} onPick={pick} onOpen={select} time={report.time} refreshKey={refreshKey}/>}
  <section className="panel all"><h2>測站數據比較</h2><div className="scroll"><table><thead><tr><th>測站</th><th>風向</th>{cols.map(([key,title])=><th key={key}><button onClick={()=>order({key,ascending:sort?.key===key?!sort.ascending:false})}>{title}{sort?.key===key?(sort.ascending?<ArrowUp/>:<ArrowDown/>):<ArrowUpDown/>}</button></th>)}<th>觀測時間</th></tr></thead>
@@ -131,19 +144,25 @@ export default function Home(){
  const alertsOK=!!report&&ok&&confirmed&&now-epoch(bulletinTime(report))<2100000
  const age=report?Math.max(0,Math.floor((now-epoch(report.time))/60000)):0
  const active=alertsOK?report.alerts.filter(a=>a.active):[]
+ const tc=active.some(a=>a.label==='熱帶氣旋')
+ const tcStatus=!alertsOK||!report?.alerts[0]?.known?'狀態未確認':tc?'生效中':'未生效'
  const today=local(now).slice(0,10)
  const description=report?.descDate===today?report.description:report?.days.find(d=>d.date===today)?.desc
- const status=!report?(busy?'同步中':'未能連線'):!ok?'暫存資料':tab===4?'測站 '+report.time.slice(11):<span>{report.time.slice(11)}<span className="readingAge">{age?age+' 分鐘前':'剛剛'}</span></span>
+ const status=!report?(busy?'同步中':'未能連線'):!ok?'暫存資料':<span>{report.time.slice(11)}<span className="readingAge">{age?age+' 分鐘前':'剛剛'}</span></span>
  const chart=hourly?<Chart now={now} failed={!hoursOK} data={hourly}/>:<div className="panel empty">{fetchingHours?'正在讀取逐小時預報…':'逐小時預報暫時無法使用'}</div>
  return <div className={'shell'+(dark?' dark':'')}>
  <header><div className="wrap head">
  <a className="brand" href="#overview"><img src="./favicon.svg" alt="" width="43" height="40"/>澳門氣象站</a>
- <nav>{[0,1,4,2,5,3].map(i=><a key={sections[i]} onPointerEnter={i===4?warmRadar:undefined} onFocus={i===4?warmRadar:undefined} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{sections[i]}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
+ <nav aria-label="桌面主選單" className="desktopNav">{[0,1,4,2,5,3].map(i=><a key={sections[i]} onPointerEnter={i===4?warmRadar:undefined} onFocus={i===4?warmRadar:undefined} href={'#'+hashes[i]} aria-current={tab===i?'page':undefined}>{sections[i]}{i===3&&active.length>0&&<em>{active.length}</em>}</a>)}</nav>
  <div className="controls">
  <span className={'state '+(ok&&age<15?'fresh':'')} role="status" title={report?report.time+' 測站觀測':undefined}>{status}</span>
  <button title="重新整理" aria-label="重新整理" disabled={busy} onClick={()=>refresh(true)}><RefreshCw size={18} className={busy?'spin':''}/></button>
  <button title={dark?'切換淺色模式':'切換深色模式'} aria-label="切換深色模式" aria-pressed={dark} onClick={()=>{theme(!dark);save('theme',dark?'light':'dark')}}>{dark?<Sun/>:<Moon/>}</button></div>
  </div></header>
+ <nav aria-label="手機主選單" className="bottomNav">{mobileNav.map(([i,Icon,label])=>
+  <a key={i} href={'#'+hashes[i]} onClick={()=>{if(location.hash==='#'+hashes[i])window.scrollTo(0,0)}} aria-current={(tab===5?4:tab)===i?'page':undefined}>
+   <span><Icon size={22} strokeWidth={2}/>{i===3&&active.length>0&&<em>{active.length}</em>}</span>{label}
+  </a>)}</nav>
  <main className="wrap">
  {tab!==4&&!report&&tab!==2&&<section className="panel connection" role="status">
   {busy?<><RefreshCw size={24} className="spin"/>正在向澳門氣象局讀取觀測…</>:<>
@@ -153,21 +172,28 @@ export default function Home(){
  </section>}
  {(tab!==4||mapQuery==="rain")&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。以下為 {report.time} 的記錄，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
  {tab!==4&&ok&&attempted&&(!alertsOK||report.alerts.some(a=>!a.known))&&<div className="notice"><TriangleAlert size={18}/>部分或全部警告狀態未能確認，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
- {tab!==3&&active.length>0&&<SignalNotice items={active}/>}
+ {tab!==0&&tab!==3&&active.length>0&&<SignalNotice items={active}/>}
  {tab===0&&selected&&report&&<>
- <div className="homeLead"><Hero s={selected} report={report} onSelect={choose} stale={!ok}/>
- <MiniRadar refreshKey={refreshKey}/><Metrics s={selected}/></div>
- <Highlights report={report}/>
+ <div className="homeAlert">
+ {active.length>0&&<SignalNotice items={active}/>}
+ <div className="homeLinks">
+ <CycloneLink signal={tc} refreshKey={refreshKey}/>
+ {(tc||active.some(a=>a.label==='強烈季候風'))&&<a href="#stations?area=bridges&layer=wind"><Wind size={18}/>橋樑風力<ArrowUpRight size={15}/></a>}
+ </div></div>
+ <div className="homeLead"><Hero s={selected} report={report} onSelect={choose} stale={!ok} cyclone={tc} now={now}/>
+ <Metrics s={selected}/>
+ {hourly&&hoursOK&&<HourStrip data={hourly} now={now}/>}
+ <MiniRadar refreshKey={refreshKey}/></div>
  <div className="grid homeOutlook">{chart}<Week report={report} today={today}/></div>
+ <Highlights report={report}/>
  {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}
  <details className="method"><summary>體感、酷熱指數和露點如何計算？</summary>體感採用陰涼處表觀溫度公式，按本站氣溫、濕度及風速估算，未計入日曬。酷熱指數採用美國國家氣象局公式，僅在適用的高溫條件下顯示。露點優先採用氣象局讀數，缺值時以 Magnus 公式估算。估算值僅供參考，天氣警告以氣象局為準。</details>
  </>}
  {tab===1&&report&&selected&&<Stations key={mapQuery} query={mapQuery} report={report} select={choose} initial={selected.code} refreshKey={refreshKey}/>}
- {tab===2&&<div className="forecastPage">{report?<Week full report={report} today={today}/>:<div className="panel empty">{busy?'正在讀取七日預報…':'七日預報暫時無法使用'}</div>}{chart}</div>}
- {tab===4&&<Analysis view={mapQuery} report={report} refreshKey={refreshKey}/>}
- {tab===5&&<Cyclone refreshKey={refreshKey} signal={!alertsOK||!report?.alerts[0]?.known?'狀態未確認':report.alerts[0].active?'生效中':'未生效'}/>}
+ {tab===2&&<div className={mapQuery==="hours"?"forecastPage hoursFirst":"forecastPage"}>{report?<Week full report={report} today={today}/>:<div className="panel empty">{busy?'正在讀取七日預報…':'七日預報暫時無法使用'}</div>}{chart}</div>}
+ {(tab===4||tab===5)&&<Analysis key={tab===5?'cyclone':mapQuery} view={tab===5?'cyclone':mapQuery} report={report} refreshKey={refreshKey} signal={tcStatus}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}
  </main>
- <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4&&!mapQuery?<span>圖源見各圖說明　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===4&&['','radarMap','forecast','satellite','lightning'].includes(mapQuery)?<span>圖源見各圖說明　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
  {toast&&<div role="status" className="toast">{toast}</div>}</div>
 }

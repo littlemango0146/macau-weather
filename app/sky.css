@@ -1,0 +1,36 @@
+.sky{--top:#147ce5;--base:#64ccff;--veil:#004b9fb5;--tint:transparent;position:absolute;overflow:hidden;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(167deg,var(--top),var(--base))}
+.sky:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,var(--veil) 0%,transparent 85%),linear-gradient(#071d421c,transparent 55%)}
+.sky.dusk{--top:#60457e;--base:#ff9850;--veil:#382551bc;--tint:#b042333d}
+.sky.night{--top:#0b1846;--base:#365799;--veil:#0c1e4ab8;--tint:#111d5342}
+.sky.cloud,.sky.neutral{--top:#486f99;--base:#b1c8da;--veil:#213b60af}
+.sky.rain,.sky.storm,.sky.cyclone{--top:#36506e;--base:#7798b2;--veil:#162f50d6}
+.sky.night:is(.rain,.storm,.cloud,.neutral,.cyclone){--top:#101f39;--base:#455f80;--veil:#0a1a34cb}
+.sky:is(.storm,.cyclone){--veil:#08172bce;--tint:#0e183950}
+.panorama{position:absolute;bottom:0;right:0;width:100%;aspect-ratio:3;mask-image:linear-gradient(transparent,black 26%)}
+.coastPhoto,.waterfront{position:absolute;inset:0;width:100%;height:100%}
+.coastPhoto{background:url('/macau.webp') center / cover}
+.panorama:after{content:"";position:absolute;inset:0;background:var(--tint)}
+.sky.dusk .coastPhoto{filter:grayscale(.6) hue-rotate(42deg) brightness(.82);mask-image:linear-gradient(transparent 20%,#0006 49%,black 72%)}
+.sky:is(.cloud,.neutral,.rain,.storm,.cyclone) .coastPhoto{filter:grayscale(.8) contrast(.94) brightness(.91);mask-image:linear-gradient(transparent 6%,#0005 43%,black 79%)}
+.night.sky .coastPhoto{filter:saturate(.45) brightness(.71) contrast(1.32) hue-rotate(21deg);mix-blend-mode:luminosity;opacity:.73}
+.sky.night .panorama{background:linear-gradient(#15284a00 20%,#163055 64%,#0b2650 100%);mask-image:linear-gradient(transparent,black 34%)}
+.sky.night .panorama:after{background:linear-gradient(#112047ab,#1e2c4b72 50%,#0c204733 85%,#071f4961)}
+.waterfront{z-index:1;filter:drop-shadow(0 0 2px #ffb247)}
+.haze{position:absolute;inset:0 -18%;background:radial-gradient(ellipse 22% 16% at 65% 38%,#fff3,transparent),radial-gradient(ellipse 19% 14% at 40% 26%,#ffffff18,transparent);animation:breeze 34s ease-in-out infinite alternate}
+.sky.day.fair .haze,.sky.dusk.fair .haze{z-index:1;opacity:.8}
+.night.fair .haze{background:radial-gradient(1px 1px at 21% 28%,#fff9,transparent) 0 0 / 63px 57px,radial-gradient(1.3px 1.3px at 76% 55%,#fff,transparent) 0 0 / 103px 78px;animation:none}
+.shower{position:absolute;inset:-90px -20%;transform:skew(-14deg);opacity:.35;background:linear-gradient(transparent 77%,#d2f3ffae 99%,transparent) 4px 0/1px 90px repeat-y}
+.shower:before,.shower:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 1px 10px at 25% 24%,#eefaff,transparent),radial-gradient(ellipse 1px 7px at 78% 68%,#f4fbffb5,transparent);background-size:56px 90px;animation:drop .92s linear infinite}
+.shower:after{background-size:77px 90px;animation-duration:.66s;opacity:.6}
+.reflections{animation:shimmer 3s ease-in-out alternate infinite}
+@keyframes drop{to{transform:translateY(90px)}}
+@keyframes breeze{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
+@keyframes shimmer{to{opacity:.35;transform:translateY(2px)}}
+@media(max-width:1160px){.panorama{width:121%;right:-7%}}
+@media(max-width:970px){.panorama{width:136%;right:-24%}}
+@media(max-width:770px){.panorama{width:112%;right:-4%}}
+@media(max-width:590px){
+ .panorama{width:137%;right:-15%;mask-image:linear-gradient(transparent 9%,black 50%)}
+ .sky:after{background:linear-gradient(110deg,var(--veil),transparent 93%),linear-gradient(#00183848,#00204a1f 62%,transparent 83%)}
+}
+@media(prefers-reduced-motion:reduce){.haze,.shower:before,.shower:after,.reflections{animation:none}}

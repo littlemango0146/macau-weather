@@ -1,12 +1,7 @@
 .analysis{min-width:0}
-.anaTitle,.anaTabs,.anaTabs button,.anaToolbar,.anaToolbar>div,.anaKicker,.anaButtons,.anaStamp,.anaHint h3,.anaHint a,.anaIssued,.anaLargeHead{display:flex;align-items:center}
-.anaTitle,.anaToolbar,.anaKicker,.anaLargeHead{justify-content:space-between}
-.anaTitle{margin:0 0 18px;gap:14px}
-.anaTitle h2{font-size:1.34rem}
-.anaTabs{gap:6px}
-.anaTabs button{color:var(--text);padding:11px 17px;border-radius:12px;gap:8px;font-size:.98rem;font-weight:600;justify-content:center}
+.anaToolbar,.anaToolbar>div,.anaKicker,.anaButtons,.anaStamp,.anaHint a,.anaIssued,.anaLargeHead{display:flex;align-items:center}
+.anaToolbar,.anaKicker,.anaLargeHead{justify-content:space-between}
 .analysis button:not(:disabled):hover,.anaToolbar a:hover{background:var(--pale);color:var(--accent)}
-.anaTabs button[aria-pressed=true],.analysis .anaTabs button[aria-pressed=true]:hover{background:#0877e7;color:white;box-shadow:0 3px 8px #137deb24}
 .anaLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(324px,31%,370px);align-items:start;gap:var(--gap)}
 .anaFigure{padding:14px;overflow:hidden}
 .anaToolbar{gap:6px;margin:0 2px 13px}
@@ -43,7 +38,6 @@
 .anaButtons .anaLatest{color:var(--accent);background:var(--pale);padding:0 12px}
 .anaIssued{border-top:1px solid var(--line);margin-top:19px;padding-top:16px;gap:7px;font-size:.85rem;color:var(--soft)}
 .anaNote{font-size:.86rem;color:var(--text);margin-top:10px;line-height:1.6}
-.anaHint h3{font-size:1.02rem;gap:9px;margin:0}
 .anaHint svg{color:var(--blue)}
 .anaHint p{line-height:1.85;font-size:.95rem;margin:10px 0 16px;color:var(--text)}
 .anaHint a{color:var(--accent);gap:6px;font-size:.87rem;width:fit-content}
@@ -57,22 +51,18 @@ body:has(.anaDialog[open]){overflow:hidden}
 .anaDialog .anaButtons{margin-top:6px}
 @media(max-width:1000px){
  .anaLayout{grid-template-columns:minmax(0,1fr) 302px}
- .anaClock,.anaHint{padding:18px}.anaTabs button{padding:10px 12px}
+ .anaClock,.anaHint{padding:18px}
  .anaSwitch button{padding:3px 11px}
 }
 @media(max-width:850px){
  .anaLayout{grid-template-columns:1fr}
- .anaTitle{flex-direction:column;align-items:stretch}
- .anaTabs{justify-content:space-between}.anaTabs button{flex:1;padding:10px 3px}
  .anaSide{grid-template-columns:1.2fr 1fr}
- .anaTitle h2{display:none}.anaTitle{margin-bottom:13px}
  .anaClock,.anaHint{padding:var(--pad)}
  .anaFigure{padding:10px}
  .anaToolbar{margin:0 0 10px}
 }
 @media(max-width:650px){
  .anaSide{grid-template-columns:1fr}
- .anaTabs{gap:1px}.anaTabs button{font-size:clamp(.75rem,3.3vw,.93rem);flex-direction:column;gap:5px;padding:8px 0;border-radius:10px}
  .anaToolbar>div:last-child>*{min-width:32px;min-height:34px}
  .anaClock{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
  .anaClock h3,.anaClock .anaKicker{grid-column:1;font-size:.92rem;margin:0}

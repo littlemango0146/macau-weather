@@ -71,7 +71,7 @@ export function MiniRadar({refreshKey}:{refreshKey:number}){
   document.addEventListener('visibilitychange',get)
   return()=>{alive=false;observer.disconnect();clearInterval(timer);document.removeEventListener('visibilitychange',get)}
  },[refreshKey])
- return <div className="miniWrap"><a className="miniRadar" ref={ref} href="#analysis" aria-label="開啟珠三角雷達動畫">
+ return <div className={error?"miniWrap radarMissing":"miniWrap"}><a className="miniRadar" ref={ref} href="#analysis" aria-label="開啟珠三角雷達動畫">
  {frame&&!error&&<Picture key={frame.url} id={radar} frame={frame} title="珠三角雷達" show={loaded===frame.url} done={()=>show(frame.url)} error={()=>fail(true)}/>}
  {error||!frame||frame.url!==loaded?<span>{error?'雷達暫未載入 · 查看其他圖源 ›':'載入雷達中…'}</span>:<b>{Date.now()-epoch(frame.time)>1800000?'延遲 · ':''}查看動畫 ›</b>}
  </a><small><a href="https://www.rainviewer.com/">RainViewer</a> · OpenFreeMap / OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OSM</a></small></div>

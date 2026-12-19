@@ -9,10 +9,19 @@ function track(s:any):Coord[]{
  return Object.keys(s??{}).filter(k=>/^track\d+$/.test(k)).flatMap(k=>Object.values(s[k]).flat().filter(coord))
 }
 const lon=(x:number)=>x<0?x+360:x
+function liveList(data:any):any[]{
+ return Array.isArray(data)?data.filter(t=>t?.category!=='LOW'&&/^TC\d+$/.test(t?.tropicalCyclone)):[]
+}
+export function CycloneLink({signal,refreshKey}:{signal:boolean,refreshKey:number}){
+ const live=useFeed(signal?'':root+'targetTc.json',refreshKey,300000)
+ const count=!live.notice?liveList(live.data).length:0
+ if(!signal&&!count)return null
+ return <a href="#cyclone"><Orbit size={18}/>{signal?'熱帶氣旋路徑':'西北太平洋及南海 · '+count+' 個氣旋'} ›</a>
+}
 export function Cyclone({refreshKey,signal}:{refreshKey:number,signal:string}){
  const live=useFeed(root+'targetTc.json',refreshKey,300000)
  const past=useFeed(root+'pastTracks.json',refreshKey,3600000)
- const storms:any[]=Array.isArray(live.data)?live.data.filter((t:any)=>t.category!=='LOW'&&/^TC\d+$/.test(t.tropicalCyclone)):[]
+ const storms=liveList(live.data)
  const archive:any[]=Array.isArray(past.data)?past.data.filter((t:any)=>track(t).length&&!storms.some(a=>a.tropicalCyclone===t.tropicalCyclone)).reverse():[]
  const [pick,choose]=useState(''),[idx,focus]=useState(0)
  const list=[...storms,...archive]
