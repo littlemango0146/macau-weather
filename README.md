@@ -4,6 +4,12 @@
 
 [開啟氣象站](https://littlemango0146.github.io/macau-weather/) · [17 站地圖](https://littlemango0146.github.io/macau-weather/#stations) · [網站發佈記錄](https://github.com/littlemango0146/macau-weather/actions/workflows/weather.yml)
 
+## [橫琴粵澳深度合作區](https://littlemango0146.github.io/macau-weather/#stations?area=hengqin)
+
+在分區觀測切換澳門和合作區。合作區直接讀取[氣象局的獨立觀測資料](https://www.dsmg.gov.mo/uploads/weather/zh-MO/hengqinActualWeather.json)，每分鐘查詢一次。橫琴東、橫琴大橋、芒洲濕地公園、二井灣、中心溝、橫琴西及長灣隧道南共七站。澳門大學保留在澳門組別。兩組各有觀測時間，澳門的全澳統計及歷史曲線只使用澳門組別。
+
+雨量「/」代表沒有監測，地圖、表格及 CSV 均保留這個區別。0 mm 是有效零讀數。合作區底圖 lib/hengqin-shapes.json 使用下述 OpenFreeMap 資料和相同授權。
+
 ## 氣象簡圖
 
 [查看今日最高氣溫簡圖](https://littlemango0146.github.io/macau-weather/#stations?station=TG&layer=hi)

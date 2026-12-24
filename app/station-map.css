@@ -127,3 +127,27 @@ body:has(.stationSheet[open]){overflow:hidden}
  .stationsPage .groups button{padding:8px 1px;font-size:clamp(.75rem,3.4vw,.88rem)}
  .stationsPage .layerBar button{min-height:38px}
 }
+
+.zoneSwitch,.crossReadings{display:flex;align-items:center}
+.zoneSwitch{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.zoneSwitch .tabs{background:var(--panel);border:1px solid var(--line);border-radius:15px}
+.zoneSwitch a{font-weight:600;font-size:.94rem;padding:10px 25px;color:var(--text);border-radius:11px}
+.zoneSwitch a[aria-current]{background:#076bd4;color:white}
+.zoneSwitch>span,.zoneNote,.crossReadings small{font-size:.84rem;color:var(--soft)}
+.zoneNote{line-height:1.7}
+.crossReadings{padding:16px 0}
+.crossReadings a{display:flex;flex:1;align-items:center;justify-content:center;gap:13px;color:var(--text);font-weight:600}
+.crossReadings a+a{border-left:1px solid var(--line)}
+.crossReadings b{font-size:1.32rem;color:var(--accent);letter-spacing:-.03em}
+.crossReadings small{font-weight:400}
+.hqPage .sectionHead{margin-bottom:14px}
+.hqPage .plainMap:not(.wideMap) .mapView{min-height:490px}
+@media(max-width:850px){
+ .crossReadings a{flex-direction:column;gap:4px;font-size:.9rem}
+ .crossReadings b{font-size:1.26rem}
+ .crossReadings{padding:12px 0}
+ .zoneSwitch a{padding:9px 16px}
+ .zoneSwitch>span,.zoneNote,.crossReadings small{font-size:.78rem}
+ .hqPage .plainMap:not(.wideMap) .mapView{min-height:clamp(320px,94vw,490px)}
+}
+@media(max-width:365px){.zoneSwitch a{padding:9px 10px;font-size:.86rem}.zoneSwitch>span{font-size:.72rem}}

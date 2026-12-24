@@ -15,6 +15,7 @@ function load(key:number){
 export function useSeries(time:string,refreshKey:number){
  const [data,set]=useState(saved)
  useEffect(()=>{
+  if(!time)return
   let alive=true
   function get(){
    if(!document.hidden)load(refreshKey).then(result=>{if(alive)set(result)}).catch(()=>{if(alive)set(old=>old??{})})

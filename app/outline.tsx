@@ -1,7 +1,9 @@
 import type {CSSProperties} from 'react'
 import {fmt} from './visuals'
 import type {Station} from '../lib/weather'
-import geometry from '../lib/macao-shapes.json'
+import {unmonitored} from '../lib/weather'
+import hengqin from '../lib/hengqin-shapes.json'
+import macao from '../lib/macao-shapes.json'
 import './outline.css'
 
 // Geometry in the same Web Mercator frame as the street map (420 units per z12 tile).
@@ -24,6 +26,8 @@ type Box={x:number,y:number,w:number,h:number}
 const overlap=(a:Box,b:Box)=>Math.abs(a.x-b.x)*2<a.w+b.w&&Math.abs(a.y-b.y)*2<a.h+b.h
 
 export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,unit,metric,wind}:Props){
+ const hq=selected.region==='合作區'
+ const geometry=hq?hengqin:macao
  const small=w<550,compact=w<360||h<465
  const scale=k/420,cx=w/2+ox,cy=h/2+oy
  const guard:Box[]=[{x:w-104,y:h-12,w:214,h:26},{x:w-25,y:75,w:60,h:172}]
@@ -68,7 +72,7 @@ export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,u
  <path d={geometry.city} fill="var(--islands)" stroke="var(--shore)" strokeWidth=".86"/>
  <path d={geometry.avenues} fill="none" stroke="var(--streets)" strokeWidth=".85"/>
  </g></svg>
- {places.map(([name,u,v],i)=>{
+ {!hq&&places.map(([name,u,v],i)=>{
   const x=cx+(u-630)*scale,y=cy+(v-399)*scale
   const box={x,y,w:name.length*(small?12:14)+10,h:22}
   if(x<box.w/2||x>w-box.w/2||y<12||y>h-24||occupied.some(b=>overlap(box,b)))return null
@@ -80,9 +84,9 @@ export function Outline({width:w,height:h,k,ox,oy,points,selected,onPick,title,u
  <g key={s.code}><line x1={x} y1={y} x2={pos.x} y2={pos.y} stroke="var(--soft)" strokeWidth="1.25"/><circle cx={x} cy={y} r={3.5} fill={color} stroke="var(--panel)" strokeWidth="1.4"/></g>:null)}
  </svg>
  {labels.map(({label,s,v,pos,color})=>{
-  const value=fmt(v,metric==='rh'?0:1)
+  const value=unmonitored(s,metric)?'/':fmt(v,metric==='rh'?0:1)
   const showWind=wind&&v!=null&&s.wind!=null&&s.wind>0&&s.angle!=null&&s.angle>=0&&s.angle<=360
-  const text=s.name+' · '+title+' '+(v==null?'未提供':value+' '+unit)+(showWind?' · 風向 '+s.dir:'')
+  const text=s.name+' · '+title+' '+(unmonitored(s,metric)?'沒有監測':v==null?'未提供':value+' '+unit)+(showWind?' · 風向 '+s.dir:'')
   return <button key={s.code} type="button" className="observationTag" aria-pressed={s.code===selected.code} aria-label={text} title={text} onClick={()=>onPick(s.code)}
     style={{left:pos.x,top:pos.y,fontSize:textSize,'--chip':color,'--badgeWidth':valueWidth+'px'} as CSSProperties}>
     <span>{label}</span><b style={{color:metric==='temp'&&v!==null?'#142135':'#fff'}}>{value}

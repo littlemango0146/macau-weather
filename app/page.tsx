@@ -12,7 +12,9 @@ import positions from '../lib/stations.json'
 import {Chart,Week,HourStrip,download} from './forecast'
 import {WeatherIcon,Metrics,fmt} from './visuals'
 import {epoch,local,regions,combineReports,bulletinTime,type Station,type Report,type Hourly,type TimedReport} from '../lib/weather'
-import {observations,hourlyForecast} from '../lib/live'
+import {useFeed} from './pro-common'
+import {cooperationCodes,cooperationWeather,unmonitored} from '../lib/weather'
+import {bureau,observations,hourlyForecast} from '../lib/live'
 import './dashboard.css'
 import {LifePage,LifeShortcuts} from './life'
 const sections=['天氣總覽','分區觀測','七日預報','天氣警告','天氣分析','熱帶氣旋','生活氣象']
@@ -51,24 +53,55 @@ function Hero({s,report,onSelect,stale,cyclone,now}:{s:Station,report:Report,onS
  {(stale||report.time!==s.time)&&<small>{s.time} {stale?'記錄':'觀測'}</small>}
  </section>
 }
-function Stations({report,select,initial,refreshKey,query}:{query:string,refreshKey:number,report:Report,select:(code:string)=>void,initial:string}){
+function Regional({report,query,select,initial,refreshKey,now}:{report:Report|null,query:string,select:(code:string)=>void,initial:string,refreshKey:number,now:number}){
+ const params=new URLSearchParams(query)
+ const hq=params.get('area')==='hengqin'||cooperationCodes.includes(params.get('station')||'')
+ const feed=useFeed(hq?bureau+'hengqinActualWeather.json':'',refreshKey,60000)
+ const zone=cooperationWeather(feed.data)
+ const data=hq?zone:report
+ const age=zone?now-epoch(zone.time):0
+ return <>
+  <div className="zoneSwitch">
+   <div className="tabs" role="group" aria-label="觀測區域">
+    <a href="#stations" aria-current={!hq?'page':undefined}>澳門</a>
+    <a href="#stations?area=hengqin" aria-current={hq?'page':undefined}>合作區</a>
+   </div>
+   {data&&<span>{hq?'合作區':'澳門'} · {data.time.slice(5,16).replace('-','/')} 觀測</span>}
+  </div>
+  {hq&&<>
+   {feed.notice}
+   {!report&&<p className="notice">澳門觀測和警告暫未確認</p>}
+   {feed.data&&!zone&&<p className="notice">暫無可用的合作區觀測。</p>}
+   {zone&&(age>35*60000||age< -60000)&&<p className="notice">合作區觀測時間異常或延遲，請留意資料日期。</p>}
+   {zone&&<div className="crossReadings panel">
+    {[zone.stations.find(s=>s.code==='G1280'),...['UM','DC'].map(code=>report?.stations.find(s=>s.code===code))].map(s=>s&&
+     <a key={s.code} href={'#stations?station='+s.code+'&layer=temp'}><span>{s.name}</span><b>{fmt(s.temp)}{s.temp!=null?'°C':''}</b><small>{s.time.slice(s.time.slice(0,10)===local(now).slice(0,10)?11:5)}</small></a>)}
+   </div>}
+   <p className="zoneNote">雨量欄的 / 表示沒有監測，— 表示暫無讀數。澳琴兩地分別更新。</p>
+  </>}
+  {data&&<Stations key={query} report={data} select={select} initial={initial} refreshKey={refreshKey} query={query}/>}
+  {hq&&<a className="lifeSource" href="https://www.dsmg.gov.mo/zh-hant/realtime-weather" target="_blank" rel="noreferrer">氣象局分區天氣 ↗</a>}
+ </>
+}
+function Stations({report,select,initial,refreshKey,query}:{query:string,refreshKey:number,report:Pick<Report,"stations"|"time">,select:(code:string)=>void,initial:string}){
  const params=new URLSearchParams(query)
  const [chosen,pick]=useState(params.get('station')||initial)
  const top=useRef<HTMLDivElement>(null)
  const geo:Record<string,number[]>=positions
 
  const [group,filter]=useState(params.get('area')==='bridges'?'橋樑':'全部'),[sort,order]=useState<{key:'temp'|'rh'|'wind'|'gust'|'rain'|'total'|'pressure',ascending:boolean}|null>(null)
+ const hq=report.stations[0]?.region==="合作區"
  const rows=report.stations.filter(x=>x.region===group||group==='全部')
  if(sort)rows.sort((a,b)=>{const x=a[sort.key],y=b[sort.key];return x===null?y===null?0:1:y===null?-1:(sort.ascending?1:-1)*(x-y)})
  const cols=[['temp','氣溫 °C'],['rh','濕度 %'],['wind','風速 km/h'],['gust','陣風 km/h'],['rain','小時雨量 mm'],['total','累積雨量 mm'],['pressure','氣壓 hPa']] as const
  const selected=rows.find(x=>x.code===chosen)??rows[0]
- return <div ref={top} className="stationsPage"><div className="sectionHead"><h2><RadioTower/>分區觀測<small>{rows.filter(x=>geo[x.code]).length} 個站點</small></h2>
- <button title="匯出 CSV" aria-label="匯出各站 CSV" className="download" onClick={()=>download('澳門各區觀測_'+report.time.slice(0,10),[['測站','分區','經度','緯度','觀測時間','風向',...cols.map(c=>c[1])],...rows.map(r=>[r.name,r.region,...(geo[r.code]||[null,null]),r.time,r.dir,...cols.map(c=>r[c[0]])])])}><Download size={17}/><span>匯出 CSV</span></button></div>
- <div className="groups">{['全部',...regions].map(g=><button key={g} aria-pressed={g===group} onClick={()=>filter(g)}>{g}</button>)}</div>
+ return <div ref={top} className={hq?"stationsPage hqPage":"stationsPage"}><div className="sectionHead"><h2><RadioTower/>分區觀測<small>{rows.filter(x=>geo[x.code]).length} 個站點</small></h2>
+ <button title="匯出 CSV" aria-label="匯出各站 CSV" className="download" onClick={()=>download((hq?'合作區觀測_':'澳門各區觀測_')+report.time.slice(0,10),[['測站','分區','經度','緯度','觀測時間','風向',...cols.map(c=>c[1])],...rows.map(r=>[r.name,r.region,...(geo[r.code]||[null,null]),r.time,r.dir,...cols.map(c=>unmonitored(r,c[0])?'/':r[c[0]])])])}><Download size={17}/><span>匯出 CSV</span></button></div>
+ {!hq&&<div className="groups">{['全部',...regions].map(g=><button key={g} aria-pressed={g===group} onClick={()=>filter(g)}>{g}</button>)}</div>}
  {selected&&<StationMap initialLayer={params.get('layer')} allStations={report.stations} rows={rows} selected={selected} onPick={pick} onOpen={select} time={report.time} refreshKey={refreshKey}/>}
  <section className="panel all"><h2>測站數據比較</h2><div className="scroll"><table><thead><tr><th>測站</th><th>風向</th>{cols.map(([key,title])=><th key={key}><button onClick={()=>order({key,ascending:sort?.key===key?!sort.ascending:false})}>{title}{sort?.key===key?(sort.ascending?<ArrowUp/>:<ArrowDown/>):<ArrowUpDown/>}</button></th>)}<th>觀測時間</th></tr></thead>
- <tbody>{rows.map(s=><tr key={s.code} className={s.code===selected?.code?'currentRow':''} onClick={()=>{pick(s.code);top.current?.scrollIntoView({block:'start'})}}><td><button>{s.name}</button></td><td>{s.dir||'—'}</td>{cols.map(([k])=><td key={k}>{fmt(s[k],k==='rh'?0:1)}</td>)}<td>{s.time.slice(11)}</td></tr>)}</tbody></table></div>
- <p className="note">點選站名可在地圖查看測站詳情。累積雨量由當日零時起計，氣壓為海平面氣壓。「—」表示該站沒有提供數據。</p></section></div>
+ <tbody>{rows.map(s=><tr key={s.code} className={s.code===selected?.code?'currentRow':''} onClick={()=>{pick(s.code);top.current?.scrollIntoView({block:'start'})}}><td><button>{s.name}</button></td><td>{s.dir||'—'}</td>{cols.map(([k])=><td key={k}>{unmonitored(s,k)?'/':fmt(s[k],k==='rh'?0:1)}</td>)}<td>{s.time.slice(11)}</td></tr>)}</tbody></table></div>
+ <p className="note">點選站名可在地圖查看測站詳情。{hq?'雨量欄的 / 表示沒有監測，匯出 CSV 時保留原標記。':'累積雨量由當日零時起計，氣壓為海平面氣壓。「—」表示該站沒有提供數據。'}</p></section></div>
 }
 export default function Home(){
  const [mapQuery,mapLink]=useState('')
@@ -166,7 +199,7 @@ export default function Home(){
    <span><Icon size={22} strokeWidth={2}/>{i===3&&active.length>0&&<em>{active.length}</em>}</span>{label}
   </a>)}</nav>
  <main className="wrap">
- {tab!==4&&tab!==6&&!report&&tab!==2&&<section className="panel connection" role="status">
+ {tab!==4&&tab!==6&&!(tab===1&&mapQuery.includes("hengqin"))&&!report&&tab!==2&&<section className="panel connection" role="status">
   {busy?<><RefreshCw size={24} className="spin"/>正在向澳門氣象局讀取觀測…</>:<>
    <TriangleAlert size={25}/>暫時無法取得氣象局觀測及警告
    <div><button onClick={()=>refresh(true)}>重新查詢</button><a href={source} target="_blank" rel="noreferrer">氣象局網站 ↗</a></div>
@@ -195,7 +228,7 @@ export default function Home(){
  </>}
  {tab===0&&!report&&attempted&&<LifeShortcuts {...life}/>}
  {tab===6&&<LifePage view={mapQuery} {...life}/>}
- {tab===1&&report&&selected&&<Stations key={mapQuery} query={mapQuery} report={report} select={choose} initial={selected.code} refreshKey={refreshKey}/>}
+ {tab===1&&<Regional query={mapQuery} report={report} now={now} select={choose} initial={selected?.code??'TG'} refreshKey={refreshKey}/>}
  {tab===2&&<div className={mapQuery==="hours"?"forecastPage hoursFirst":"forecastPage"}>{report?<Week full report={report} today={today}/>:<div className="panel empty">{busy?'正在讀取七日預報…':'七日預報暫時無法使用'}</div>}{chart}</div>}
  {(tab===4||tab===5)&&<Analysis key={tab===5?'cyclone':mapQuery} view={tab===5?'cyclone':mapQuery} report={report} refreshKey={refreshKey} signal={tcStatus}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}

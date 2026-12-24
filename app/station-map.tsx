@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import {MapPin,Plus,Minus,LocateFixed,Navigation,Wind,CloudRain,ChartSpline,RadioTower,ChevronDown,Maximize2,Minimize2,X} from 'lucide-react'
-import {epoch,type Station} from '../lib/weather'
+import {epoch,unmonitored,type Station} from '../lib/weather'
 import {type History} from '../lib/history'
 import {useSeries} from './use-series'
 import coords from '../lib/stations.json'
@@ -18,7 +18,8 @@ const palette=['#136db5','#067d73','#956109','#c04919','#a83364']
 const blues=['#247579','#1474ac','#195fbd','#594cc1','#8234a3']
 const geo:Record<string,number[]>=coords
 const merc=(lat:number)=>Math.asinh(Math.tan(lat*Math.PI/180))
-function project(lon:number,lat:number){
+function project(lon:number,lat:number,hq:boolean){
+ if(hq)return [(lon-113.483)*4096/360,(merc(22.124)-merc(lat))*2048/Math.PI]
  return [(lon-113.555)*4096/360,(merc(22.166)-merc(lat))*2048/Math.PI]
 }
 function clamp(v:number,a:number,b:number){return Math.min(b,Math.max(a,v))}
@@ -47,11 +48,12 @@ function Markers({rows,selected,onPick,layer,reading,chooseReading}:{reading:Rea
   document.body.style.overflow='hidden'
   return()=>{document.body.style.overflow=old}
  },[wide])
- const scale=Math.max(1,Math.min((h-85)/1.21,(w-66)/.59))
+ const hq=selected.region==="合作區"
+ const scale=hq?Math.max(1,Math.min((h-96)/1.09,(w-90)/1.09)):Math.max(1,Math.min((h-85)/1.21,(w-66)/.59))
  const k=scale*view.z
  const offX=Math.max(0,(k*3-w)/2),offY=Math.max(0,(1.9*k-h)/2)
  const ox=clamp(view.x,-offX,offX),oy=clamp(view.y,-offY,offY)
- const xy=(lon:number,lat:number)=>{const [x,y]=project(lon,lat);return [w/2+ox+x*k,h/2+oy+y*k]}
+ const xy=(lon:number,lat:number)=>{const [x,y]=project(lon,lat,hq);return [w/2+ox+x*k,h/2+oy+y*k]}
  function move(dx:number,dy:number,factor=1,px=0,py=0){
   pan(v=>{
    const z=clamp(v.z*factor,1,3.8),ratio=z/v.z
@@ -90,7 +92,7 @@ function Markers({rows,selected,onPick,layer,reading,chooseReading}:{reading:Rea
    <button key={t} aria-pressed={t===reading} onClick={()=>chooseReading(t)}>{tempLabels[t]}</button>)}</div>}
   <span><time>{selected.time.slice(11)} 觀測</time><strong>{title} ({unit})</strong></span>
  </div>
- <div ref={ref} className={wide||view.z>1?"mapView":"mapView allowScroll"} role="group" aria-label="澳門氣象站互動地圖" tabIndex={0}
+ <div ref={ref} className={wide||view.z>1?"mapView":"mapView allowScroll"} role="group" aria-label={hq?'合作區氣象站互動地圖':'澳門氣象站互動地圖'} tabIndex={0}
  onKeyDown={e=>{if(e.target!==e.currentTarget)return;const d:Record<string,number[]>={ArrowLeft:[50,0],ArrowRight:[-50,0],ArrowUp:[0,50],ArrowDown:[0,-50],'+':[0,0,1.3],'-':[0,0,.77]};if(d[e.key]){e.preventDefault();const [x,y,f]=d[e.key];move(x,y,f)}if(e.key==='Home')clear()}}
  onPointerDown={e=>{if((e.target as HTMLElement).closest('button,a')||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);fingers.current.set(e.pointerId,[e.clientX,e.clientY])}}
  onPointerMove={e=>{if(e.pointerType!=="touch"||wide||view.z>1||fingers.current.size>1)drag(e)}} onLostPointerCapture={e=>fingers.current.delete(e.pointerId)} onPointerCancel={e=>fingers.current.delete(e.pointerId)} onPointerUp={e=>fingers.current.delete(e.pointerId)}>
@@ -98,7 +100,7 @@ function Markers({rows,selected,onPick,layer,reading,chooseReading}:{reading:Rea
  <div className="mapTools">
  <button aria-label="放大地圖" title="放大" disabled={view.z>=3.8} onClick={()=>move(0,0,1.35)}><Plus/></button>
  <button aria-label="縮小地圖" title="縮小" disabled={view.z<=1} onClick={()=>move(0,0,1/1.35)}><Minus/></button>
- <button aria-label="重設地圖" title="回到全澳" onClick={clear}><LocateFixed/></button>
+ <button aria-label="重設地圖" title="重設地圖" onClick={clear}><LocateFixed/></button>
  <button aria-label={wide?'退出大地圖':'展開大地圖'} title={wide?'縮回':'展開'} onClick={()=>{toggle(!wide);clear()}}>{wide?<Minimize2/>:<Maximize2/>}</button>
  </div>
  <div className="mapAttribution"><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div>
@@ -144,10 +146,11 @@ function HistoryChart({s,metric,data,all}:{all:Station[],s:Station,metric:Key,da
  </div>
 }
 export function StationMap({rows,selected,onPick,onOpen,time,refreshKey,initialLayer,allStations}:{initialLayer:string|null,allStations:Station[],refreshKey:number,rows:Station[],selected:Station,onPick:(c:string)=>void,onOpen:(c:string)=>void,time:string}){
+ const hq=selected.region==='合作區'
  const initialTemp=initialLayer==='hi'||initialLayer==='lo'?initialLayer:'temp'
  const [reading,chooseReading]=useState<Reading>(initialTemp)
- const [metric,layer]=useState<Key>(initialTemp!=='temp'?'temp':layers.find(([k])=>k===initialLayer)?.[0]??'wind')
- const history=useSeries(time,refreshKey)
+ const [metric,layer]=useState<Key>(initialTemp!=='temp'?'temp':layers.find(([k])=>k===initialLayer)?.[0]??(hq?'temp':'wind'))
+ const history=useSeries(hq?'':time,refreshKey)
  const s=selected
  const bridgeOnly=rows.every(r=>r.region==='橋樑')
  function switchLayer(k:Key){
@@ -164,9 +167,9 @@ export function StationMap({rows,selected,onPick,onOpen,time,refreshKey,initialL
  const coords=geo[s.code]
  useEffect(()=>{
   if(location.hash.split('?')[0]==='#stations'){
-   window.history.replaceState(window.history.state,'','#stations?station='+s.code+'&layer='+displayField+(bridgeOnly?'&area=bridges':''))
+   window.history.replaceState(window.history.state,'','#stations?station='+s.code+'&layer='+displayField+(hq?'&area=hengqin':bridgeOnly?'&area=bridges':''))
   }
- },[s.code,displayField,bridgeOnly])
+ },[s.code,displayField,bridgeOnly,hq])
  const [key,label,unit]=layers.find(x=>x[0]===metric)!
  const [sheet,setSheet]=useState(false)
  const dialog=useRef<HTMLDialogElement>(null)
@@ -185,17 +188,17 @@ export function StationMap({rows,selected,onPick,onOpen,time,refreshKey,initialL
  <label className="stationChoice"><MapPin size={21}/><strong>{s.name}</strong><ChevronDown size={18}/><select aria-label="選擇測站" value={s.code} onChange={e=>onPick(e.target.value)}>{rows.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
  <div className="coords">{s.region}　{coords?coords[1].toFixed(4)+'°N　'+coords[0].toFixed(4)+'°E':'未提供座標'}</div>
  <div className="spot" aria-live="polite">
- <div><span>{key==='temp'?tempLabels[reading]+label:label}</span><div><b>{fmt(s[displayField],key==='rh'?0:1)}</b> {unit}</div></div>
- {key==='wind'||key==='gust'?<div className="windRose">{s.angle!=null&&s.wind!=null&&s.wind>0&&<Navigation size={27} fill="currentColor" style={{transform:'rotate('+(s.angle+135)+'deg)'}}/>}{s.dir?s.dir+'風':'—'}</div>:s[displayField]==null?<span>本站未提供</span>:key==='rain'||key==='total'?<CloudRain size={36}/>:<MapPin size={32}/>}
+ <div><span>{key==='temp'?tempLabels[reading]+label:label}</span><div><b>{unmonitored(s,key)?'/':fmt(s[displayField],key==='rh'?0:1)}</b> {s[displayField]!=null&&unit}</div></div>
+ {key==='wind'||key==='gust'?<div className="windRose">{s.angle!=null&&s.wind!=null&&s.wind>0&&<Navigation size={27} fill="currentColor" style={{transform:'rotate('+(s.angle+135)+'deg)'}}/>}{s.dir?s.dir+'風':'—'}</div>:s[displayField]==null?<span>{unmonitored(s,key)?'沒有監測':'本站未提供'}</span>:key==='rain'||key==='total'?<CloudRain size={36}/>:<MapPin size={32}/>}
  </div>
- <div className="readings">{layers.filter(l=>l[0]!==key&&(s.region!=='橋樑'||s[l[0]]!=null)).map(([k,t,u])=><button key={k} onClick={()=>switchLayer(k)}><span>{t}</span><strong>{fmt(s[k],k==='rh'?0:1)} <small>{u}</small></strong></button>)}</div>
+ <div className="readings">{layers.filter(l=>l[0]!==key&&(s.region!=='橋樑'||s[l[0]]!=null)).map(([k,t,u])=><button key={k} disabled={hq&&['gust','pressure'].includes(k)&&rows.every(r=>r[k]==null)} onClick={()=>switchLayer(k)}><span>{t}</span><strong>{unmonitored(s,k)?'/':fmt(s[k],k==='rh'?0:1)} {s[k]!=null&&<small>{u}</small>}</strong></button>)}</div>
  {s.region==='橋樑'&&<div className="bridgeInfo"><Wind size={19}/>橋樑站提供風向、風速及陣風。</div>}
- <HistoryChart all={allStations} key={s.code+metric} data={history} s={s} metric={metric}/>
- {s.temp!=null?<button className="openSite" onClick={()=>onOpen(s.code)}>在天氣總覽查看本站</button>:<button className="openSite" onClick={()=>layer(key==='wind'?'gust':'wind')}>{key==='wind'?'查看各站陣風':'查看各站風速'}</button>}
+ {!hq&&<HistoryChart all={allStations} key={s.code+metric} data={history} s={s} metric={metric}/>}
+ {hq?<p className="note">雨量 / 表示沒有監測，— 表示暫無讀數</p>:s.temp!=null?<button className="openSite" onClick={()=>onOpen(s.code)}>在天氣總覽查看本站</button>:<button className="openSite" onClick={()=>layer(key==='wind'?'gust':'wind')}>{key==='wind'?'查看各站陣風':'查看各站風速'}</button>}
  </aside>
  return <div className="stationGrid">
  <div className="panel mapCard">
- <div className="layerBar"><div>{layers.map(([k,t])=><button key={k} disabled={bridgeOnly&&k!=='wind'&&k!=='gust'} aria-pressed={metric===k} onClick={()=>switchLayer(k)}>{t}</button>)}</div></div>
+ <div className="layerBar"><div>{layers.map(([k,t])=><button key={k} disabled={hq&&['gust','pressure'].includes(k)&&rows.every(r=>r[k]==null)||bridgeOnly&&k!=='wind'&&k!=='gust'} aria-pressed={metric===k} onClick={()=>switchLayer(k)}>{t}</button>)}</div></div>
  <Markers reading={reading} chooseReading={chooseReading} key={rows.map(x=>x.code).sort().join('-')} rows={rows} selected={s} onPick={inspect} layer={layers.find(x=>x[0]===metric)!}/>
  </div>
  {sheet?<dialog ref={dialog} className="stationSheet" aria-label="測站詳情" onClose={()=>setSheet(false)}

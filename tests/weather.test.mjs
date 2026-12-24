@@ -34,3 +34,26 @@ test('all five signal types use their own bulletin icon only while active',()=>{
   assert.deepEqual(parseAll(raw).alerts.map(a=>a.icon),icons.map(url=>action==='ISSUE'?url:''))
  }
 })
+
+import {cooperationCodes,cooperationWeather,unmonitored} from '../lib/weather.ts'
+const zone=stations=>cooperationWeather({hengqinActualWeather:{updatedAt:'2026-12-24 12:10',stations}})
+test('cooperation zone uses its own time, detailed temperatures and station set',()=>{
+ const rows=cooperationCodes.map(slug=>({slug,name:slug,temperature:'23',temperatureDetailValue:'22.6',windDirectionValue:'NE'}))
+ const report=zone([...rows,rows[0],{slug:'UM',name:'澳門大學'}])
+ assert.equal(report.stations.length,7)
+ assert.ok(report.stations.every(s=>s.region==='合作區'&&s.temp===22.6&&s.angle===45&&s.time===report.time))
+ assert.equal(zone([]),null)
+ assert.equal(cooperationWeather({}),null)
+})
+test('unmonitored rain stays distinct from zero and from missing Macao readings',()=>{
+ const row={slug:'G1280',name:'橫琴東',rainfallHour:null,rainfallDay:'/'}
+ const s=zone([row]).stations[0]
+ assert.equal(s.rain,null)
+ assert.equal(s.total,null)
+ assert.ok(unmonitored(s,'rain')&&unmonitored(s,'total'))
+ assert.ok(!unmonitored({...s,region:'澳門半島'},'rain'))
+ const measured=zone([{...row,rainfallHour:0,rainfallDay:'1.2'}]).stations[0]
+ assert.equal(measured.rain,0)
+ assert.equal(measured.total,1.2)
+ assert.ok(!unmonitored(measured,'rain'))
+})

@@ -72,10 +72,7 @@ export type Hourly=ReturnType<typeof parseHours>
 // Secondary source for the bureau's new website. The separate station file also contains the bridge stations.
 export function fromDSMG(j:any,obs:any):Report{
  const rt=obs.realTimeWeather,brief=j.hourlyWeather,w=j.sevenDaysForcast
- const readings:Station[]=rt.stations.map((x:any)=>{
- const dirIndex=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'].indexOf(x.windDirectionValue)
- return {code:x.slug,name:x.name,region:region(x.slug),time:rt.updatedAt,temp:num(x.temperatureDetailValue??x.temperature),hi:num(x.temperatureDailyMax),lo:num(x.temperatureDailyMin),rh:num(x.humidity),dew:null,wind:num(x.windSpeed),gust:num(x.windGust),dir:x.windDirection||'',angle:dirIndex<0?null:dirIndex*22.5,pressure:num(x.meanSeaLevelPressure),localP:null,feel:x.tempDesc??'',rain:num(x.rainfallHour),total:num(x.rainfallDay)}
- })
+ const readings:Station[]=rt.stations.map((x:any)=>bureauStation(x,rt.updatedAt))
  if(!readings.some(x=>x.temp!=null))throw Error('Missing readings')
  return {stations:readings,uv:{time:'',index:null},time:rt.updatedAt,briefTime:brief?.updatedAt||'',icon:brief?.weatherIconSlug?.replace(/^c/,'')||'',weather:brief?.weatherIconDescription||'',issued:w?.updatedAt||'',overview:'',description:j.forecast?.descriptionToday||'',descDate:j.forecast?.updatedAt?.slice(0,10)||'',
  days:(w?.days||[]).map((d:any)=>({date:d.day,weekday:'日一二三四五六'[new Date(d.day+'T00:00:00Z').getUTCDay()],hi:num(d.temperatureDailyMax),lo:num(d.temperatureDailyMin),rhmax:num(d.humidityDailyMax),rhmin:num(d.humidityDailyMin),desc:d.weatherDescription||'',icon:d.weatherIconSlug?.replace(/^ww-c/,'')||''})),
@@ -96,4 +93,26 @@ export function combineReports(a:TimedReport,b:TimedReport,stationsOnly=false):T
  const obs=preferB?b:a
  const bulletin=!stationsOnly&&bulletinTime(b)>=bulletinTime(a)?b:a
  return {...bulletin,time:obs.time,stations:obs.stations,bulletinTime:bulletinTime(bulletin)}
+}
+
+function bureauStation(x:any,time:string):Station{
+ const dirIndex=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'].indexOf(x.windDirectionValue)
+ return {code:x.slug,name:x.name,region:region(x.slug),time,temp:num(x.temperatureDetailValue??x.temperature),hi:num(x.temperatureDailyMax),lo:num(x.temperatureDailyMin),rh:num(x.humidity),dew:null,wind:num(x.windSpeed),gust:num(x.windGust),dir:x.windDirection||'',angle:dirIndex<0?null:dirIndex*22.5,pressure:num(x.meanSeaLevelPressure),localP:null,feel:x.tempDesc??'',rain:num(x.rainfallHour),total:num(x.rainfallDay)}
+}
+
+export const cooperationCodes=['G1280','G1226','G1232','G3905','G1217','G1224','G1292']
+export function cooperationWeather(raw:any){
+ const feed=raw?.hengqinActualWeather
+ const time=feed?.updatedAt
+ if(typeof time!=='string'||!Number.isFinite(epoch(time))||!Array.isArray(feed.stations))return null
+ const stations=cooperationCodes.flatMap(code=>{
+  const row=feed.stations.find((x:any)=>x?.slug===code)
+  if(!row?.name||typeof row.name!=='string')return []
+  const s=bureauStation(row,time)
+  return [{...s,region:'合作區',rain:s.rain!=null&&s.rain>=0?s.rain:null,total:s.total!=null&&s.total>=0?s.total:null}]
+ })
+ return stations.length?{time,stations}:null
+}
+export function unmonitored(s:Station,field:string){
+ return s.region==='合作區'&&((field==='rain'&&s.rain==null)||(field==='total'&&s.total==null))
 }
