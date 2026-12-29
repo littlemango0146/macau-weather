@@ -89,7 +89,7 @@ export type TimedReport = Report & {bulletinTime?:string}
 export const bulletinTime=(r:TimedReport)=>r.bulletinTime??r.time
 export function combineReports(a:TimedReport,b:TimedReport,stationsOnly=false):TimedReport{
  const rich=(r:Report)=>r.stations.some(s=>s.dew!=null||s.localP!=null)
- const preferB=b.time>a.time||(b.time===a.time&&(!rich(a)||rich(b)))
+ const preferB=b.time>a.time||(b.time===a.time&&(rich(a)===rich(b)?b.stations.length>=a.stations.length:rich(b)))
  const obs=preferB?b:a
  const bulletin=!stationsOnly&&bulletinTime(b)>=bulletinTime(a)?b:a
  return {...bulletin,time:obs.time,stations:obs.stations,bulletinTime:bulletinTime(bulletin)}
@@ -137,4 +137,25 @@ export function bestWeek(today:string,...sources:(Weekly|null|undefined)[]):Week
   if(days.length&&(source.issued>best.issued||!best.days.length||source.issued===best.issued&&days.length>best.days.length))best={days,issued:source.issued}
  }
  return best
+}
+
+// The homepage summary has a shorter station list and its own warning timestamp.
+export function mainReport(data:any):TimedReport{
+ const r=fromDSMG(data,data)
+ const stamp=typeof data.updateTime==='string'?data.updateTime.slice(0,16):''
+ const time=epoch(stamp)
+ const list=data.activeWarning
+ if(!Array.isArray(list)||!Number.isFinite(time)||time>Date.now()+60000||
+    Date.now()-time>=35*60000||Date.now()-epoch(r.time)>=35*60000)return {...r,bulletinTime:''}
+ const matches=list.map(item=>{
+  const title=typeof item?.title==='string'?item.title:''
+  return warningTypes.find(([,label])=>title.includes(label)||(label==='熱帶氣旋'&&/風球|颱風信號/.test(title)))?.[1]
+ })
+ const complete=matches.every(Boolean)
+ const alerts=r.alerts.map(a=>{
+  const item=list[matches.indexOf(a.label)]
+  if(!item)return {...a,known:complete}
+  return {...a,active:true,known:true,icon:officialIcon(item.iconUrl),desc:item.title}
+ })
+ return {...r,alerts,bulletinTime:stamp}
 }

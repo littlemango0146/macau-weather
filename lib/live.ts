@@ -1,7 +1,8 @@
-import {epoch,feeds,parseAll,parseHours,hoursDSMG,fromDSMG,type TimedReport,type Hourly} from './weather'
+import {mainReport,epoch,feeds,parseAll,parseHours,hoursDSMG,fromDSMG,type TimedReport,type Hourly} from './weather'
 
 export const bureau='https://www.dsmg.gov.mo/uploads/weather/zh-MO/'
 export async function readJSON(url:string,timeout=9000){
+ if(url===bureau+'hengqinActualWeather.json'||url===bureau+'fortyEightForecast.json')url+='?minute='+Math.floor(Date.now()/60000)
  const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(timeout)})
  if(!response.ok)throw Error('HTTP '+response.status)
  return response.json()
@@ -12,28 +13,33 @@ function checkReport(report:TimedReport){
  return report
 }
 
-// Publish the first valid result immediately. The full bulletin can arrive
-// later than the station feed and remains the only source of warning status.
+// no-store alone does not bypass shared caches. Change the URL each minute
+// and retry once with a unique key on a stale or failed observation.
 export async function observations(accept:(r:TimedReport)=>void){
- const raw=readJSON(bureau+'realTimeWeather.json')
- const stations=raw.then(data=>{
-  const r=checkReport(fromDSMG({},data))
-  accept({...r,bulletinTime:''})
-  return r
- })
- const full=readJSON(feeds.all).then(data=>{
-  const r=checkReport(parseAll(data))
+ const minute=Math.floor(Date.now()/60000)
+ let received=false,confirmed=false
+ function publish(r:TimedReport){
   accept(r)
-  return r
- })
- const [a,b]=await Promise.allSettled([full,stations])
- if(b.status==='fulfilled'&&(a.status==='rejected'||!a.value.days.length)){
-  try{
-   const alternate=fromDSMG(await readJSON(bureau+'main.json'),await raw)
-   accept({...alternate,bulletinTime:''})
-  }catch{/* Station readings remain available even if forecasts fail. */}
+  received=true
+  if(r.bulletinTime??r.time)confirmed=true
  }
- return {received:a.status==='fulfilled'||b.status==='fulfilled',confirmed:a.status==='fulfilled'}
+ async function load(file:string,parse:(data:any)=>TimedReport){
+  for(const suffix of ['?minute='+minute,'?retry='+Date.now()]){
+   try{
+    const r=checkReport(parse(await readJSON(bureau+file+suffix,6500)))
+    publish(r)
+    if(Date.now()-epoch(r.time)<15*60000)return
+   }catch{/* Keep other feeds running. */}
+  }
+ }
+ const stations=load('realTimeWeather.json',data=>({...fromDSMG({},data),bulletinTime:''}))
+ const summary=load('main.json',mainReport)
+ const detailed=readJSON(feeds.all,6500).then(data=>{
+  const r=checkReport(parseAll(data))
+  if(Date.now()-epoch(r.time)<35*60000)publish(r)
+ })
+ await Promise.allSettled([stations,summary,detailed])
+ return {received,confirmed}
 }
 
 export async function hourlyForecast():Promise<Hourly>{
