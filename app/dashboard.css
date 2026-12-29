@@ -43,10 +43,13 @@
 .homeLead .metric+.metric{border-left:1px solid var(--line)}
 .homeLead .metric:hover{background:var(--pale)}
 .homeLead .metric:focus-visible{outline-offset:-4px}
+.homeLead .metric .dial{width:21%;right:8%}
 .homeLead .mVal{font-size:clamp(1.7rem,2.25vw,2.1rem)}
 .homeLead .mVal span{font-size:.85rem}
+.homeLead .metric:nth-child(4) .dial{width:15%;top:27%}
 .homeLead .miniWrap{grid-column:2;grid-row:1}
 .homeLead:has(.radarMissing){grid-template-columns:minmax(0,1fr)}
+.homeLead:has(.radarMissing) .panorama{width:min(100%,980px);right:0;mask-image:linear-gradient(to right,transparent,black 32%)}
 .homeLead .radarMissing{grid-area:auto;aspect-ratio:auto;min-height:52px;width:100%;background:var(--pale)}
 .radarMissing .miniRadar{color:var(--accent);inset:0;font-size:.9rem;font-weight:550}
 .radarMissing small{display:none}
@@ -70,7 +73,9 @@
  .homeLead .metric:nth-child(3){border-left:0}
  .homeLead .metric:nth-child(n+3){border-top:1px solid var(--line)}
  .homeLead .metric{padding:16px 6%}
+ .homeLead .metric .dial{width:53px}
  .homeLead .mTitle{font-size:.92rem}
+ .homeLead .metric:nth-child(4) .dial{width:40px;top:37%}
  .analysisNav{font-size:.91rem}
  .analysisTools{gap:2px}
  .analysisTools a{padding:7px}
@@ -110,6 +115,7 @@
  .hourStrip small{font-size:.78rem;color:var(--soft)}
  .hourStrip b{font-size:.94rem}
  .hourStrip .weatherIcon{width:30px;height:30px}
+ .homeLead:has(.radarMissing) .panorama{width:112%;right:-4%;mask-image:linear-gradient(transparent,black 32%)}
 }
 @media(max-width:590px){
  .shell{--round:17px}
@@ -128,7 +134,9 @@
  .skyDescription .weatherIcon.large{width:39px;height:36px}
  .skyRange{font-size:.83rem;gap:13px}
  .skyRange span{gap:2px}
+ .homeLead:has(.radarMissing) .panorama{width:137%;right:-15%}
  .homeLead .metric{gap:5px;padding:14px 8%}
+ .homeLead .metric .dial,.homeLead .metric:nth-child(4) .dial{display:none}
  .homeLead .mVal{font-size:1.51rem;letter-spacing:-.025em}
  .homeLead .mVal span{font-size:.78rem}
  .homeLead .mTitle{font-size:.84rem;gap:5px}
