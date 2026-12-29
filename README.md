@@ -101,3 +101,9 @@ npm start
 - 即時天氣及預報來自 [SMG 綜合資料](https://new-api.smg.gov.mo/weather_v2?selection=allweather&lang=c) 和 [逐小時預報](https://new-api.smg.gov.mo/weather_v2?selection=48detail)，並使用氣象局新版資料作備援。
 - 站點經緯度來自[氣象局測站資料](https://www.dsmg.gov.mo/api/station-info/Weather?type=Weather)，觀測曲線來自[氣象局歷史序列](https://www.dsmg.gov.mo/uploads/weather/zh-MO/awsTimeSeries.json)。
 - 底圖使用 [OpenFreeMap](https://openfreemap.org/)、[© OpenMapTiles](https://openmaptiles.org/) 及 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的地理資料。地圖顏色分級供比較各站讀數，官方警告請以氣象局公布為準。
+
+### 首頁自動選站
+
+首次開啟時，瀏覽器會向 [GeoJS](https://get.geojs.io/v1/ip/geo.json) 查詢 IP 所在地。GeoJS 會收到連線的公網 IP，網絡出口位置可能與實際位置有差距。點選首頁站名可改用裝置位置（只限當次頁面），或固定澳門測站。固定選站後會記住站號並停止 IP 查詢，直到重新選擇「自動選站（IP 估算）」。
+
+網站在瀏覽器內計算距離，不會把 IP 或座標寫入本機儲存或 GitHub。自動選站會比較澳門及橫琴合作區半徑 6 公里內的測站，略過橋樑、缺少氣溫及超過 35 分鐘的讀數。定位失敗或沒有合適測站時優先顯示大潭山，並在日期下方提示原因。

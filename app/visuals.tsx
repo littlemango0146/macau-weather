@@ -1,7 +1,7 @@
 import {thermal} from '../lib/insights'
 import {useId} from 'react'
 import {Droplet,Wind,CloudRain,Gauge,ChevronRight} from 'lucide-react'
-import type {Station} from '../lib/weather'
+import {unmonitored,type Station} from '../lib/weather'
 export function fmt(v:number|null,digits=1){return v==null?'—':v.toFixed(digits)}
 export function WeatherIcon({code='',desc='',large=false}:{code?:string,desc?:string,large?:boolean}){
  const id=useId().replace(/:/g,'')
@@ -51,10 +51,11 @@ function Rain(){return <svg viewBox="0 0 88 88" className="dial" aria-hidden="tr
  </svg>}
 export function Metrics({s}:{s:Station}){
  const keys=['rh','wind','rain','pressure']
+ const noRain=unmonitored(s,'rain')
  const items=[
  [Droplet,'相對濕度',fmt(s.rh,0),'%',(s.dew==null?'估算露點 ':'露點 ')+fmt(thermal(s).dew)+' °C',<Water key="a" rh={s.rh}/>],
  [Wind,'風速',fmt(s.wind),'km/h',(s.dir||'—')+' · 陣風 '+fmt(s.gust),<Dial key="b" angle={s.angle}/>],
- [CloudRain,'每小時雨量',fmt(s.rain),'mm','今日累積 '+fmt(s.total)+' mm',<Rain key="c"/>],
+ [CloudRain,'每小時雨量',noRain?'/':fmt(s.rain),noRain?'':'mm',unmonitored(s,'total')?'沒有監測雨量':'今日累積 '+fmt(s.total)+' mm',<Rain key="c"/>],
  [Gauge,'海平面氣壓',fmt(s.pressure),'hPa',s.localP==null?'本站氣壓 —':'本站 '+fmt(s.localP)+' hPa',<Dial key="d" pressure angle={s.pressure}/>]
  ] as const
  return <div className="metrics">{items.map(([Icon,title,n,u,extra,graphic],i)=><a className="panel metric" key={title} href={'#stations?station='+s.code+'&layer='+keys[i]} title={'在分區地圖查看'+s.name+title}>

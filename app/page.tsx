@@ -4,6 +4,7 @@ import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,CloudSun,Downloa
 import {Alerts,SignalNotice} from './warnings'
 import {thermal} from '../lib/insights'
 import {MiniRadar,Highlights} from './insights'
+import {useNearby} from './use-nearby'
 import {Sky} from './sky'
 import {CycloneLink} from './cyclone'
 import {Analysis,warmRadar} from './analysis'
@@ -27,20 +28,24 @@ function dateText(time:string){
  const d=new Date(time.slice(0,10)+'T00:00:00Z')
  return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日　週'+'日一二三四五六'[d.getUTCDay()]
 }
-function Hero({s,report,onSelect,stale,cyclone,now}:{s:Station,report:Report,onSelect:(code:string)=>void,stale:boolean,cyclone:boolean,now:number}){
+function Hero({s,report,onSelect,stale,cyclone,now,near}:{near:ReturnType<typeof useNearby>,s:Station,report:Report,onSelect:(code:string)=>void,stale:boolean,cyclone:boolean,now:number}){
  const ref=useRef<HTMLDetailsElement>(null)
  useEffect(()=>{const close=(e:PointerEvent)=>{if(ref.current&&!ref.current.contains(e.target as Node))ref.current.open=false};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
  const {apparent,heat}=thermal(s)
- const showBrief=!stale&&Math.abs(epoch(report.briefTime)-now)<7200000
+ const showBrief=s.region!=='合作區'&&!stale&&Math.abs(epoch(report.briefTime)-now)<7200000
  const time=stale?s.time:local(now)
  return <section className="skyCard">
  <Sky time={time} code={showBrief?report.icon:''} description={showBrief?report.weather:''} cyclone={cyclone}/>
  <div className="skyHeading">
  <details ref={ref} onKeyDown={e=>{if(e.key==='Escape'&&ref.current)ref.current.open=false}}>
  <summary aria-label={'切換測站，現為'+s.name}><MapPin size={19}/>{s.region} · {s.name}<ChevronDown size={17}/></summary>
- <div className="menu">{report.stations.filter(x=>x.temp!=null).map(x=><button key={x.code} aria-label={x.region+x.name} aria-pressed={x.code===s.code} onClick={()=>{onSelect(x.code);if(ref.current)ref.current.open=false}}><small>{x.region}</small>{x.name}{s.code===x.code&&<Check size={16}/>}</button>)}</div>
+ <div className="menu">
+ <button aria-pressed={near.auto&&!near.device} onClick={()=>{onSelect('auto');if(ref.current)ref.current.open=false}}>自動選站（IP 估算）{near.auto&&!near.device&&<Check size={16}/>}</button>
+ <button disabled={near.busy} aria-pressed={near.device} onClick={()=>near.locate(()=>{onSelect('device');if(ref.current)ref.current.open=false})}>{near.busy?'正在定位…':'使用裝置位置'}{near.device&&<Check size={16}/>}</button>
+ <p className="nearHelp" role="status">{near.error||'自動模式透過 GeoJS 估算 IP 位置。手動選站會關閉自動定位。'}</p>
+ {report.stations.filter(x=>x.temp!=null).map(x=><button key={x.code} aria-label={x.region+x.name} aria-pressed={!near.auto&&x.code===s.code} onClick={()=>{onSelect(x.code);if(ref.current)ref.current.open=false}}><small>{x.region}</small>{x.name}{!near.auto&&s.code===x.code&&<Check size={16}/>}</button>)}</div>
  </details>
- <span>{dateText(time)}</span></div>
+ <span className="nearDate">{dateText(time)}{near.status&&<small role="status">{near.status}</small>}</span></div>
  <div className="skyBody">
  <a className="degrees" href={'#stations?station='+s.code+'&layer=temp'} title="查看各站氣溫">{fmt(s.temp)}<sup>°C</sup></a>
  <div className="skyDescription">
@@ -106,7 +111,7 @@ function Stations({report,select,initial,refreshKey,query}:{query:string,refresh
 export default function Home(){
  const [mapQuery,mapLink]=useState('')
  const [refreshKey,reload]=useState(0)
- const [tab,setTab]=useState(0),[code,station]=useState('TG'),[dark,theme]=useState(false)
+ const [tab,setTab]=useState(0),[code,station]=useState(''),[dark,theme]=useState(false)
  const [report,setReport]=useState<TimedReport|null>(null),[hourly,setHours]=useState<Hourly|null>(null)
  const [now,clock]=useState(0),[online,connected]=useState(false),[confirmed,confirmWarnings]=useState(false)
  const [hoursOK,hoursStatus]=useState(false),[busy,loading]=useState(true),[attempted,attempt]=useState(false),[toast,say]=useState('')
@@ -140,7 +145,7 @@ export default function Home(){
  useEffect(()=>{
   const hash=()=>{const [page,q='']=location.hash.slice(1).split('?');mapLink(q);setTab(Math.max(0,hashes.indexOf(page)));window.scrollTo(0,0)}
   hash();window.addEventListener('hashchange',hash)
-  theme(stored('theme')==='dark');station(stored('station')||'TG')
+  theme(stored('theme')==='dark');station(stored('station')||'auto')
   clock(Date.now());refresh()
   const check=()=>{clock(Date.now());if(!document.hidden&&Date.now()-last.current>=60000)refresh()}
   const resume=()=>{if(!document.hidden&&Date.now()-last.current>=10000)refresh()}
@@ -172,8 +177,13 @@ export default function Home(){
   document.addEventListener('visibilitychange',load)
   return()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',load)}
  },[forecastPage,refreshKey])
- const selected=report?.stations.find(x=>x.code===code&&x.temp!==null)??report?.stations.find(x=>x.temp!=null)
- function choose(c:string){station(c);save('station',c);if(tab!==0)location.hash='overview'}
+ const near=useNearby(report?.stations??[],code,tab===0,now,refreshKey)
+ const selected=near.selected
+ function choose(c:string){
+  if(c==='device'){station('auto');return}
+  near.reset();station(c);save('station',c)
+  if(tab!==0)location.hash='overview'
+ }
  const ok=!!report&&online&&now>=epoch(report.time)-60000&&now-epoch(report.time)<2100000
  const alertsOK=!!report&&ok&&confirmed&&now-epoch(bulletinTime(report))<2100000
  const age=report?Math.max(0,Math.floor((now-epoch(report.time))/60000)):0
@@ -217,7 +227,7 @@ export default function Home(){
  <CycloneLink signal={tc} refreshKey={refreshKey}/>
  {(tc||active.some(a=>a.label==='強烈季候風'))&&<a href="#stations?area=bridges&layer=wind"><Wind size={18}/>橋樑風力<ArrowUpRight size={15}/></a>}
  </div></div>
- <div className="homeLead"><Hero s={selected} report={report} onSelect={choose} stale={!ok} cyclone={tc} now={now}/>
+ <div className="homeLead"><Hero near={near} s={selected} report={report} onSelect={choose} stale={!ok} cyclone={tc} now={now}/>
  <Metrics s={selected}/>
  <LifeShortcuts {...life}/>
  {hourly&&hoursOK&&<HourStrip data={hourly} now={now}/>}
