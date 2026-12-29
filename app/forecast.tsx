@@ -1,7 +1,8 @@
-import {useState} from 'react'
+import {useState,useEffect} from 'react'
 import {ChartNoAxesCombined,CalendarDays,ChevronDown,Download} from 'lucide-react'
 import {WeatherIcon,fmt} from './visuals'
-import {epoch,type Hourly,type Day,type Report} from '../lib/weather'
+import {bureau,readJSON} from '../lib/live'
+import {epoch,type Hourly,type Day,type Weekly,parseWeek,bestWeek,local} from '../lib/weather'
 export function download(name:string,rows:unknown[][]){
  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'}))
  const a=document.createElement('a');a.href=url;a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
@@ -51,7 +52,45 @@ export function Chart({data,now,failed}:{data:Hourly,now:number,failed:boolean})
  <button onClick={()=>download('澳門逐小時預報',[['澳門時間','氣溫 (°C)','濕度 (%)','風速 (km/h)'],...hrs.map(h=>[h.time,h.temp,h.rh,h.wind])])}><Download size={15}/>CSV</button></div></>:<div className="empty">暫無有效的逐小時{modes[mode][0]}預報</div>}
  </section>
 }
-export function Week({report,today,full=false}:{report:Report,today:string,full?:boolean}){
+export function useWeek(enabled:boolean,today:string,refreshKey:number,report:Weekly|null){
+ const [saved,save]=useState<Weekly|null>(null)
+ const [retry,again]=useState(0)
+ const [loading,setLoading]=useState(true)
+ const [failed,fail]=useState(false)
+ useEffect(()=>{
+  if(!enabled)return
+  let alive=true,running=false,last=0
+  async function load(){
+   if(document.hidden||running||Date.now()-last<300000)return
+   running=true
+   last=Date.now()
+   setLoading(true)
+   const day=local(last).slice(0,10)
+   let result:Weekly={days:[],issued:''}
+   // A distinct five-minute URL also avoids responses cached without CORS headers.
+   for(const suffix of ['?week='+Math.floor(last/300000),'?retry='+last,'']){
+    if(!alive)return
+    try{
+     result=bestWeek(day,result,parseWeek(await readJSON(bureau+'main.json'+suffix,11000)))
+     if(result.days.length===7)break
+    }catch{/* Keep any valid days while trying a second request. */}
+   }
+   running=false
+   if(!alive)return
+   save(old=>bestWeek(day,old,result))
+   fail(!result.days.length)
+   setLoading(false)
+  }
+  load()
+  const timer=setInterval(load,60000)
+  document.addEventListener('visibilitychange',load)
+  return()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',load)}
+ },[enabled,today,refreshKey,retry])
+ return {week:bestWeek(today,report,saved),loading,failed,retry:()=>again(n=>n+1)}
+}
+
+export function Week({forecast,today,full=false}:{forecast:ReturnType<typeof useWeek>,today:string,full?:boolean}){
+ const {week:report,loading,failed,retry}=forecast
  const [open,setOpen]=useState('')
  const days=report.days.filter(d=>d.date>=today)
  const min=Math.min(...days.map(d=>d.lo??Infinity)),max=Math.max(...days.map(d=>d.hi??-Infinity))
@@ -66,6 +105,11 @@ export function Week({report,today,full=false}:{report:Report,today:string,full?
  {opened&&<div className="detail">{d.desc}<p>相對濕度 {d.rhmin??'—'}% 至 {d.rhmax??'—'}%</p></div>}
  </div>
  }
- return <section className={'panel week '+(full?'full':'')}><div className="sectionHead"><h2><CalendarDays/>{full?"七日天氣預報":"三日預報"}</h2>{!full&&<a className="moreWeather" href="#forecast">查看七日 ›</a>}{full&&<span className="date">{report.issued} 發布</span>}</div>
- {days.length?(full?days:days.slice(0,3)).map(row):<div className="empty">暫無有效的七日預報</div>}</section>
+ return <section className={'panel week '+(full?'full':'')}><div className="sectionHead"><h2><CalendarDays/>{full?"七日天氣預報":"三日預報"}</h2>{!full&&<a className="moreWeather" href="#forecast">查看七日 ›</a>}{full&&report.issued&&<span className="date">{report.issued} 發布</span>}</div>
+ {days.length>0&&(full?days:days.slice(0,3)).map(row)}
+ {(!days.length||full&&days.length<7||failed&&report.issued.slice(0,10)<today)&&<div className="weekStatus" role="status">
+  <span>{loading?'正在讀取氣象局七日預報…':!days.length?'暫時未能取得有效預報。':days.length<7?'目前有 '+days.length+' 天有效預報。':'未能更新，請留意發布時間。'}</span>
+  {!loading&&<button onClick={retry}>重新讀取</button>}
+  <a href="https://www.dsmg.gov.mo/zh-hant/weather-forecast" target="_blank" rel="noreferrer">氣象局預報 ↗</a>
+ </div>}</section>
 }

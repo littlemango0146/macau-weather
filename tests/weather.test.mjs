@@ -57,3 +57,28 @@ test('unmonitored rain stays distinct from zero and from missing Macao readings'
  assert.equal(measured.total,1.2)
  assert.ok(!unmonitored(measured,'rain'))
 })
+
+import {parseWeek,bestWeek} from '../lib/weather.ts'
+test('an expired seven-day response cannot hide the current week across New Year',()=>{
+ const issue=(start,issued)=>parseWeek({sevenDaysForcast:{updatedAt:issued,days:Array.from({length:7},(_,i)=>({
+  day:new Date(Date.parse(start)+86400000*i).toISOString().slice(0,10),temperatureDailyMin:0,temperatureDailyMax:18,weatherIconSlug:'ww-c02'
+ }))}})
+ const old=issue('2026-12-21','2026-12-21 00:05')
+ const live=issue('2026-12-29','2026-12-29 14:00')
+ assert.equal(bestWeek('2026-12-29',old).days.length,0)
+ for(const feeds of [[old,live],[live,old],[null,live]]){
+  const w=bestWeek('2026-12-29',...feeds)
+  assert.equal(w.days.length,7)
+  assert.equal(w.days[0].lo,0)
+  assert.equal(w.days[0].icon,'02')
+  assert.equal(w.days[6].date,'2027-01-04')
+  assert.equal(w.days[6].weekday,'一')
+ }
+ assert.equal(bestWeek('2026-12-30',live).days.length,6)
+})
+test('missing and duplicate forecast rows do not count as extra days',()=>{
+ const row={day:'2026-12-29',weatherDescription:'多雲'}
+ const result=parseWeek({sevenDaysForecast:{days:[null,row,row,{day:'2026-12-30'}]}})
+ assert.equal(bestWeek('2026-12-29',result).days.length,1)
+ assert.equal(parseWeek(null).days.length,0)
+})

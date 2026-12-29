@@ -9,7 +9,7 @@ import {CycloneLink} from './cyclone'
 import {Analysis,warmRadar} from './analysis'
 import {StationMap} from './station-map'
 import positions from '../lib/stations.json'
-import {Chart,Week,HourStrip,download} from './forecast'
+import {Chart,Week,useWeek,HourStrip,download} from './forecast'
 import {WeatherIcon,Metrics,fmt} from './visuals'
 import {epoch,local,regions,combineReports,bulletinTime,type Station,type Report,type Hourly,type TimedReport} from '../lib/weather'
 import {useFeed} from './pro-common'
@@ -181,7 +181,8 @@ export default function Home(){
  const tc=active.some(a=>a.label==='熱帶氣旋')
  const tcStatus=!alertsOK||!report?.alerts[0]?.known?'狀態未確認':tc?'生效中':'未生效'
  const today=local(now).slice(0,10)
- const description=report?.descDate===today?report.description:report?.days.find(d=>d.date===today)?.desc
+ const forecast=useWeek((tab===0||tab===2)&&now>0,today,refreshKey,report)
+ const description=report?.descDate===today?report.description:forecast.week.days.find(d=>d.date===today)?.desc
  const status=!report?(busy?'同步中':'未能連線'):!ok?'暫存資料':<span>{report.time.slice(11)}<span className="readingAge">{age?age+' 分鐘前':'剛剛'}</span></span>
  const life={now,refreshKey,ok,station:selected,report,hourly:hourly&&hoursOK&&now-epoch(hourly.issued)<8*3600000?hourly:null}
  const chart=hourly?<Chart now={now} failed={!hoursOK} data={hourly}/>:<div className="panel empty">{fetchingHours?'正在讀取逐小時預報…':'逐小時預報暫時無法使用'}</div>
@@ -221,15 +222,15 @@ export default function Home(){
  <LifeShortcuts {...life}/>
  {hourly&&hoursOK&&<HourStrip data={hourly} now={now}/>}
  <MiniRadar refreshKey={refreshKey}/></div>
- <div className="grid homeOutlook">{chart}<Week report={report} today={today}/></div>
+ <div className="grid homeOutlook">{chart}<Week forecast={forecast} today={today}/></div>
  <Highlights report={report}/>
  {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}
  <details className="method"><summary>體感、酷熱指數和露點如何計算？</summary>體感採用陰涼處表觀溫度公式，按本站氣溫、濕度及風速估算，未計入日曬。酷熱指數採用美國國家氣象局公式，僅在適用的高溫條件下顯示。露點優先採用氣象局讀數，缺值時以 Magnus 公式估算。估算值僅供參考，天氣警告以氣象局為準。</details>
  </>}
- {tab===0&&!report&&attempted&&<LifeShortcuts {...life}/>}
+ {tab===0&&!report&&attempted&&<><Week forecast={forecast} today={today}/><LifeShortcuts {...life}/></>}
  {tab===6&&<LifePage view={mapQuery} {...life}/>}
  {tab===1&&<Regional query={mapQuery} report={report} now={now} select={choose} initial={selected?.code??'TG'} refreshKey={refreshKey}/>}
- {tab===2&&<div className={mapQuery==="hours"?"forecastPage hoursFirst":"forecastPage"}>{report?<Week full report={report} today={today}/>:<div className="panel empty">{busy?'正在讀取七日預報…':'七日預報暫時無法使用'}</div>}{chart}</div>}
+ {tab===2&&<div className={mapQuery==="hours"?"forecastPage hoursFirst":"forecastPage"}><Week full forecast={forecast} today={today}/>{chart}</div>}
  {(tab===4||tab===5)&&<Analysis key={tab===5?'cyclone':mapQuery} view={tab===5?'cyclone':mapQuery} report={report} refreshKey={refreshKey} signal={tcStatus}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}
  </main>

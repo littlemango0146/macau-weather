@@ -75,7 +75,7 @@ export function fromDSMG(j:any,obs:any):Report{
  const readings:Station[]=rt.stations.map((x:any)=>bureauStation(x,rt.updatedAt))
  if(!readings.some(x=>x.temp!=null))throw Error('Missing readings')
  return {stations:readings,uv:{time:'',index:null},time:rt.updatedAt,briefTime:brief?.updatedAt||'',icon:brief?.weatherIconSlug?.replace(/^c/,'')||'',weather:brief?.weatherIconDescription||'',issued:w?.updatedAt||'',overview:'',description:j.forecast?.descriptionToday||'',descDate:j.forecast?.updatedAt?.slice(0,10)||'',
- days:(w?.days||[]).map((d:any)=>({date:d.day,weekday:'日一二三四五六'[new Date(d.day+'T00:00:00Z').getUTCDay()],hi:num(d.temperatureDailyMax),lo:num(d.temperatureDailyMin),rhmax:num(d.humidityDailyMax),rhmin:num(d.humidityDailyMin),desc:d.weatherDescription||'',icon:d.weatherIconSlug?.replace(/^ww-c/,'')||''})),
+ days:parseWeek(j).days,
  alerts:warningTypes.map(([,label])=>({label,active:false,cancelled:false,known:false,icon:'',desc:'',issued:''}))}
 }
 export function hoursDSMG(raw:any):Hourly{
@@ -115,4 +115,26 @@ export function cooperationWeather(raw:any){
 }
 export function unmonitored(s:Station,field:string){
  return s.region==='合作區'&&((field==='rain'&&s.rain==null)||(field==='total'&&s.total==null))
+}
+
+export type Weekly=Pick<Report,'issued'|'days'>
+export function parseWeek(raw:any):Weekly{
+ const w=raw?.sevenDaysForcast??raw?.sevenDaysForecast
+ return {issued:typeof w?.updatedAt==='string'?w.updatedAt.slice(0,16).replace('T',' '):'',
+ days:(Array.isArray(w?.days)?w.days:[]).filter((d:any)=>typeof d?.day==="string").map((d:any)=>({date:d.day.slice(0,10),weekday:'日一二三四五六'[new Date(d.day.slice(0,10)+'T00:00:00Z').getUTCDay()],hi:num(d.temperatureDailyMax),lo:num(d.temperatureDailyMin),rhmax:num(d.humidityDailyMax),rhmin:num(d.humidityDailyMin),desc:d.weatherDescription||'',icon:d.weatherIconSlug?.replace(/^ww-c/,'')||''}))}
+}
+
+// Keep one coherent issue. An expired seven-row response is not a forecast.
+export function bestWeek(today:string,...sources:(Weekly|null|undefined)[]):Weekly{
+ const start=Date.parse(today+'T00:00:00Z')
+ const valid=new Set(Array.from({length:8},(_,i)=>new Date(start+i*86400000).toISOString().slice(0,10)))
+ let best:Weekly={days:[],issued:''}
+ for(const source of sources){
+  if(!source)continue
+  const unique=new Map<string,Day>()
+  for(const d of source.days)if(valid.has(d.date)&&(d.hi!=null||d.lo!=null||d.desc))unique.set(d.date,d)
+  const days=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,7)
+  if(days.length&&(source.issued>best.issued||!best.days.length||source.issued===best.issued&&days.length>best.days.length))best={days,issued:source.issued}
+ }
+ return best
 }
