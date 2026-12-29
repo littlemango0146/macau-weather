@@ -1,0 +1,91 @@
+/* Observation and forecast typography */
+.shell{--round:8px;--gap:18px;--pad:22px;--blue:var(--accent)}
+.shell:not(.dark){--bg:#fff;--panel:#fff;--ink:#152a37;--text:#344954;--soft:#536873;--line:#dce3e6;--accent:#006681;--pale:#edf5f7}
+.shell.dark{--panel:#112233;--bg:#112233;--line:#304656;--accent:#81cfe2;--pale:#1c3648}
+.shell .panel,.shell .bottomNav,.shell .state:before,.shell .controls button{box-shadow:none}
+.shell .panel{border-radius:var(--round)}
+.shell .brand{letter-spacing:0;font-weight:700}
+.shell .brand img{width:35px}
+.shell .controls button{border:0;background:none}
+.shell .state:before{width:6px;height:6px}
+.shell .bottomNav a[aria-current] span{background:none}
+.shell .bottomNav a[aria-current]:after{display:block;top:-4px;bottom:auto;left:22%;right:22%;height:2px}
+.shell .head nav a[aria-current]:after{height:2px}
+.shell .skyCard,.shell .skyRange{text-shadow:none}
+.skyHeading summary small{font-weight:400;font-size:.78em}
+.shell .skyHeading summary{font-weight:650;gap:10px}
+.shell .weatherIcon{filter:none}
+.shell .skyCard{min-height:clamp(245px,23vw,300px);padding:24px 4%;gap:15px}
+.skyCard .degrees{letter-spacing:-.055em}
+.shell .homeLead{row-gap:0}
+.shell .homeLead .metrics,.shell .lifeShortcuts,.shell .hourStrip,.shell .homeOutlook>.panel,.shell .forecastPage>.panel,.shell .peaks,.shell .summary{padding:0;border:none;border-radius:0}
+.shell .homeLead .metrics{border-bottom:1px solid var(--line);padding-block:19px}
+.shell .homeLead .metric{gap:6px;padding:0 22px;align-content:start}
+.shell .homeLead .metric:first-child{padding-left:0}
+.shell .mTitle{color:var(--soft);font-weight:400;gap:6px}
+.shell .mTitle svg:last-child{display:block;color:var(--soft)}
+.shell .mVal{letter-spacing:-.03em;font-size:1.85rem;font-weight:600}
+.shell .lifeShortcuts{border-bottom:1px solid var(--line)}
+.shell .lifeShortcuts a{padding:15px 22px;border-radius:0;justify-content:start;gap:10px}
+.shell .lifeShortcuts a:first-child{padding-left:0}
+.shell .lifeShortcuts a+a:before{display:none}
+.shell .lifeShortcuts span{font-weight:400;color:var(--soft)}
+.shell .lifeShortcuts b{color:var(--accent);font-weight:550}
+.shell :is(.forecastPage,.homeOutlook){gap:4%;padding-block:8px 20px;row-gap:24px}
+.shell .sectionHead h2{font-size:1.17rem;font-weight:650;letter-spacing:0}
+.shell .chart .tabs{background:none;padding:0;gap:12px}
+.shell .chart .tabs button{padding:8px 4px;border-radius:0;background:none;box-shadow:none;border-bottom:2px solid transparent}
+.shell .chart .tabs button[aria-pressed=true]{border-color:var(--accent)}
+.shell .mark,.shell .hair span{width:7px;height:7px;border-radius:0;box-shadow:none;background:var(--accent);border:none}
+.shell .dayBtn{border-radius:0;min-height:54px}
+.shell .track{height:4px;background:var(--line);border-radius:0}
+.shell .track i{border-radius:0}
+.shell .detail{padding:0 0 16px}
+.shell .detail p{color:var(--soft)}
+.shell .peaks,.shell .summary{border-top:1px solid var(--line);padding-top:18px}
+.shell .peaks a b{color:var(--ink);font-size:1.34rem;font-weight:600}
+.shell .peaks a{padding-block:5px}
+.shell .peaks a span{color:var(--accent)}
+.shell .miniWrap,.shell .miniRadar b,.shell .notice,.shell .signalBanner,.shell .menu,.shell .tabs,.shell .tabs button,.shell .analysisTools a,.shell .analysisMode a,.shell .lifeTabs,.shell .lifeTabs a,.shell .tipGrid>*,.shell .airSites button,.shell .groups button{border-radius:6px;box-shadow:none}
+.shell .miniWrap.radarMissing{background:transparent;min-height:42px}
+.shell .radarMissing .miniRadar{inset:0;justify-content:start;color:var(--accent);font-size:.9rem}
+.shell .radarMissing small{display:none}
+.shell .homeLead .hourStrip{padding:16px 0}
+.shell .menu,.shell .scroll{scrollbar-width:thin}
+@media(max-width:1150px){
+ .shell .lifeShortcuts a{display:flex;justify-content:space-between;padding-inline:12px}
+}
+@media(max-width:970px){
+ .shell .homeLead .metrics{padding-block:0}
+ .shell .homeLead .metric{padding:14px 6%}
+ .shell .homeLead .metric:nth-child(odd){padding-left:0}
+ .shell .lifeShortcuts a,.shell .lifeShortcuts a:first-child{display:grid;justify-content:center;gap:5px;padding:12px 0}
+}
+@media(max-width:770px){
+ .shell{--gap:14px;--pad:16px}
+ .shell .skyCard{min-height:211px;gap:12px;padding:18px}
+ .shell .homeLead .miniWrap:not(.radarMissing){margin:10px auto}
+ .shell .mVal{font-size:1.48rem}
+ .shell .sectionHead h2{font-size:1.08rem}
+ .shell .chart .tabs{gap:8px}
+ .shell .week.full .sectionHead{flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px}
+ .shell .week.full .sectionHead .date{font-size:.78rem}
+ .shell .dayBtn{min-height:52px}
+ .shell .brand img{width:30px}
+ .shell .head{height:56px}
+ .shell .miniWrap.radarMissing{border-top:1px solid var(--line)}
+}
+@media(max-width:370px){
+ .shell .skyCard{padding-inline:12px}
+ .shell .chart .tabs{gap:4px}
+ .shell .homeLead .extra{font-size:.72rem}
+ .shell .mVal{font-size:1.35rem}
+}
+.shell .tabs:not(.chart .tabs){background:var(--pale)}
+.shell .notice{gap:8px;padding:10px 14px;font-size:.92rem}
+.shell .notice a{margin-left:auto}
+.shell.dark .notice{background:#3e3122;color:#ffdda4}
+.shell .radarMissing{border-radius:0}
+.shell .dayBtn:focus-visible,.shell .hourStrip:focus-visible{outline-offset:-2px}
+.shell .lifeShortcuts a:hover b,.shell .metric:hover .mTitle{text-decoration:underline}
+@media(max-width:370px){.shell .notice{padding-inline:9px;font-size:.84rem}}

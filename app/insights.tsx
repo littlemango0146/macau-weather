@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight,CloudRain,RadioTower,Download} from 'lucide-react'
+import {ArrowUpRight,CloudRain,Download} from 'lucide-react'
 import {epoch,local,type Report} from '../lib/weather'
 import {rainSum} from '../lib/insights'
 import {useSeries} from './use-series'
@@ -43,7 +43,7 @@ export function RainMonitor({report,refreshKey}:Props){
 
 const peaks=[['temp','最高氣溫','°C',1],['temp','最低氣溫','°C',-1],['gust','最大陣風','km/h',1],['rain','最高小時雨量','mm',1]] as const
 export function Highlights({report}:{report:Report}){
- return <section className="panel peaks"><div className="sectionHead"><h2><RadioTower/>全澳測站速覽</h2><a className="moreWeather" href="#analysis?rain">降雨監測 ›</a></div>
+ return <section className="panel peaks"><div className="sectionHead"><h2>全澳實測</h2><a className="moreWeather" href="#analysis?rain">降雨監測 ›</a></div>
  <div>{peaks.map(([key,title,unit,sign])=>{
   const list=report.stations.filter(s=>s[key]!=null&&s.time===report.time).sort((a,b)=>sign*(b[key]!-a[key]!))
   const s=list[0],ties=list.filter(a=>a[key]===s[key]).length
@@ -73,6 +73,6 @@ export function MiniRadar({refreshKey}:{refreshKey:number}){
  },[refreshKey])
  return <div className={error?"miniWrap radarMissing":"miniWrap"}><a className="miniRadar" ref={ref} href="#analysis" aria-label="開啟珠三角雷達動畫">
  {frame&&!error&&<Picture key={frame.url} id={radar} frame={frame} title="珠三角雷達" show={loaded===frame.url} done={()=>show(frame.url)} error={()=>fail(true)}/>}
- {error||!frame||frame.url!==loaded?<span>{error?'雷達暫未載入 · 查看其他圖源 ›':'載入雷達中…'}</span>:<b>{Date.now()-epoch(frame.time)>1800000?'延遲 · ':''}查看動畫 ›</b>}
+ {error||!frame||frame.url!==loaded?<span>{error?'查看其他雷達圖 ›':'載入雷達中…'}</span>:<b>{Date.now()-epoch(frame.time)>1800000?'延遲　':''}查看動畫 ›</b>}
  </a><small><a href="https://www.rainviewer.com/">RainViewer</a> · OpenFreeMap / OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OSM</a></small></div>
 }

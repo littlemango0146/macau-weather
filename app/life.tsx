@@ -12,10 +12,10 @@ import './life.css'
 
 const root='https://www.dsmg.gov.mo/zh-hant/'
 const tabs=[
- ['guide','生活指南',CloudSun,'#de8121'],
- ['tide','潮汐日照',Waves,'#117cd9'],
- ['water','水浸監測',Droplets,'#078dad'],
- ['air','空氣質素',Leaf,'#09876c']
+ ['guide','生活指南',CloudSun],
+ ['tide','潮汐日照',Waves],
+ ['water','水浸監測',Droplets],
+ ['air','空氣質素',Leaf]
 ] as const
 const link=(k:string)=>k==='guide'?'#life':'#life?'+k
 type Props={now:number,refreshKey:number}
@@ -47,8 +47,8 @@ export function LifeShortcuts(props:LocalInfo){
   water.failed?pending(water):water.max==null?pending(water):water.max>0?'最高 '+centimetres(water.max):water.valid+'/'+water.rows.length+' 站有效',
   air.failed?pending(air):a.length&&air.current?'AQI '+(Math.min(...a)===Math.max(...a)?a[0]:Math.min(...a)+'–'+Math.max(...a)):a.length?'資料延遲':pending(air)]
  return <div className="lifeShortcuts panel">
-  {tabs.map(([key,title,Icon,color],i)=><a key={key} href={link(key)}>
-   <span><Icon size={19} style={{color}}/>{title}<ChevronRight size={14}/></span><b>{items[i]}</b>
+  {tabs.map(([key,title],i)=><a key={key} href={link(key)}>
+   <span>{title}<ChevronRight size={14}/></span><b>{items[i]}</b>
   </a>)}
  </div>
 }
@@ -83,7 +83,7 @@ function Guide(props:LocalInfo){
  ] as const
  return <div className="lifeGrid">
   <section className="panel">
-   <div className="lifeHead"><h3><MapPin/>{s?.name??'澳門'} · 出門前</h3><small>{s&&s.time.slice(11)+' 觀測'}</small></div>
+   <div className="lifeHead"><h3><MapPin/>{s?.name??'澳門'}　出門前</h3><small>{s&&s.time.slice(11)+' 觀測'}</small></div>
    <p className="lifeNote">本站按測站實況與全澳預報整理，供日常參考。</p>
    <div className="tipGrid">{tips.map(([Icon,label,title,detail,href])=>{
     const content=<><span><Icon size={18}/>{label}{href&&<ChevronRight size={15}/>}</span><b>{title}</b><p>{detail}</p></>
@@ -128,7 +128,7 @@ function Tides({now,refreshKey}:Props){
     {ahead?['最高','最低'].map((type,i)=>{
      const point=extremes[i]
      return <div key={type}><span>明日{type}潮位預測</span><strong>{point?point.v.toFixed(2):'—'} <small>m</small></strong><span>{point?date(point.t):'暫缺'}</span></div>
-    }):<><div><span>青洲塘實測{last&&!feed.current?' · 延遲':''}</span><strong>{last?last.v.toFixed(2):'—'} <small>m</small></strong><span>{last?date(last.t):'未有讀數'}</span></div>
+    }):<><div><span>青洲塘實測{last&&!feed.current?'　延遲':''}</span><strong>{last?last.v.toFixed(2):'—'} <small>m</small></strong><span>{last?date(last.t):'未有讀數'}</span></div>
     <div><span>下一次{next?.type??'高低潮'}預測</span><strong>{next?next.v.toFixed(2):'—'} <small>m</small></strong><span>{next?date(next.t):'暫缺'}</span></div></>}
    </div>
    <Timeline key={day} label="澳門潮位（米）" start={start} end={start+24*hour} now={ahead?start:now} unit="m"
@@ -165,12 +165,12 @@ function Water({now,refreshKey}:Props){
   {rows.length>0?<div className="waterSummary">
    <div><span>最高有效讀數</span><strong>{max==null?'暫缺':value(max)}</strong>
     <span>{max==null?'目前無有效站點':max===0?'有效站點均為零':top[0].name+(top.length>1?' 等 '+top.length+' 站':'')}</span></div>
-   <div><span>有效測站</span><strong>{valid} / {rows.length}</strong><span>{delayed} 延遲 · {rows.length-valid-delayed} 缺測</span></div>
+   <div><span>有效測站</span><strong>{valid} / {rows.length}</strong><span>{delayed} 延遲　{rows.length-valid-delayed} 缺測</span></div>
   </div>:feed.data?<p className="lifeDelayed">暫未取得這個區域的監測站資料。</p>:null}
   <p className="lifeNote">只統計最近 15 分鐘有讀數的站點，按水位由高至低排列。零讀數只代表該監測點，無法據此確認附近街道的通行情況。</p>
   <div className="waterList">
    {rows.map(s=><div key={s.code} className={s.state!=='有效'?'inactive':s.level!>0?'wet':''}>
-    <div><b>{s.name}</b><small>{areas[s.area]||'其他'} · {s.state==='缺測'?'缺測':s.state==='延遲'?date(s.time)+' 延遲':clock(s.time)}</small></div>
+    <div><b>{s.name}</b><small>{areas[s.area]||'其他'}　{s.state==='缺測'?'缺測':s.state==='延遲'?date(s.time)+' 延遲':clock(s.time)}</small></div>
     <strong>{s.state==='有效'?value(s.level!):'—'}</strong>
    </div>)}
   </div>
@@ -205,13 +205,13 @@ function Air({now,refreshKey}:Props){
     <details className="aqScale"><summary>澳門 AQI 分級</summary><div>{levels.map((l,i)=><span key={l}><i className={'airGrade grade'+i}>{l}</i>{['0–50','51–100','101–200','201–300','301–400','401–500'][i]}</span>)}</div></details>
    </section>
    {station&&<section className="panel">
-    <div className="lifeHead"><h3>{station.name.split('（')[0]} · 過去 24 小時</h3></div>
+    <div className="lifeHead"><h3>{station.name.split('（')[0]}　過去 24 小時</h3></div>
     {history.notice}
     <Timeline key={station.code} label="過去24小時澳門空氣質素指數" series={[{title:'AQI',data:historyRows,color:'var(--green)',gap:hour}]} unit="AQI" now={now} start={latest-24*hour} end={latest}/>
    </section>}
   </div>
   <aside className="lifeStack">
-   {station&&<section className="panel"><h3>{station.name.split('（')[0]} · 污染物</h3>
+   {station&&<section className="panel"><h3>{station.name.split('（')[0]}　污染物</h3>
     <p className="lifeNote">{Number.isFinite(feed.time)?date(feed.time):'時間暫缺'} {feed.current?'更新':'過往資料'}</p>
     <div className="airValues">{substances.map(([key,name],i)=><div key={key}><span>{name}</span><strong>{fmt(station.values[i])} <small>{key==='co'?'mg':'μg'}/m³</small></strong></div>)}</div>
     <Source url="air-quality">氣象局空氣質量說明</Source>

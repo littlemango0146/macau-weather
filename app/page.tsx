@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {MapPin,ChevronDown,RefreshCw,Moon,Sun,ArrowUp,ArrowDown,CloudSun,Download,Check,RadioTower,TriangleAlert,ArrowUpDown,Map,CalendarDays,Bell,Layers,Wind,ArrowUpRight} from 'lucide-react'
+import {ChevronDown,RefreshCw,Moon,Sun,CloudSun,Download,Check,RadioTower,TriangleAlert,ArrowUp,ArrowDown,ArrowUpDown,Map,CalendarDays,Bell,Layers,Wind,ArrowUpRight} from 'lucide-react'
 import {Alerts,SignalNotice} from './warnings'
 import {thermal} from '../lib/insights'
 import {MiniRadar,Highlights} from './insights'
@@ -17,6 +17,7 @@ import {cooperationCodes,cooperationWeather,unmonitored} from '../lib/weather'
 import {bureau,observations,hourlyForecast} from '../lib/live'
 import './dashboard.css'
 import {LifePage,LifeShortcuts} from './life'
+import './reading.css'
 const sections=['天氣總覽','分區觀測','七日預報','天氣警告','天氣分析','熱帶氣旋','生活氣象']
 const hashes=['overview','stations','forecast','warnings','analysis','cyclone','life']
 const source='https://www.dsmg.gov.mo/'
@@ -37,7 +38,7 @@ function Hero({s,report,onSelect,stale,cyclone,now}:{s:Station,report:Report,onS
  <Sky time={time} code={showBrief?report.icon:''} description={showBrief?report.weather:''} cyclone={cyclone}/>
  <div className="skyHeading">
  <details ref={ref} onKeyDown={e=>{if(e.key==='Escape'&&ref.current)ref.current.open=false}}>
- <summary aria-label={'切換測站，現為'+s.name}><MapPin size={19}/>{s.region} · {s.name}<ChevronDown size={17}/></summary>
+ <summary aria-label={'切換測站，現為'+s.name}>{s.name}<small>{s.region}</small><ChevronDown size={17}/></summary>
  <div className="menu">{report.stations.filter(x=>x.temp!=null).map(x=><button key={x.code} aria-label={x.region+x.name} aria-pressed={x.code===s.code} onClick={()=>{onSelect(x.code);if(ref.current)ref.current.open=false}}><small>{x.region}</small>{x.name}{s.code===x.code&&<Check size={16}/>}</button>)}</div>
  </details>
  <span>{dateText(time)}</span></div>
@@ -49,7 +50,7 @@ function Hero({s,report,onSelect,stale,cyclone,now}:{s:Station,report:Report,onS
  {heat!=null&&<span>酷熱指數 {fmt(heat)}°C</span>}
  </div>
  </div>
- <div className="skyRange"><span><ArrowUp/>最高 {fmt(s.hi)}°</span><span><ArrowDown/>最低 {fmt(s.lo)}°</span></div>
+ <div className="skyRange"><span>最高 {fmt(s.hi)}°</span><span>最低 {fmt(s.lo)}°</span></div>
  {(stale||report.time!==s.time)&&<small>{s.time} {stale?'記錄':'觀測'}</small>}
  </section>
 }
@@ -66,7 +67,7 @@ function Regional({report,query,select,initial,refreshKey,now}:{report:Report|nu
     <a href="#stations" aria-current={!hq?'page':undefined}>澳門</a>
     <a href="#stations?area=hengqin" aria-current={hq?'page':undefined}>合作區</a>
    </div>
-   {data&&<span>{hq?'合作區':'澳門'} · {data.time.slice(5,16).replace('-','/')} 觀測</span>}
+   {data&&<span>{hq?'合作區':'澳門'}　{data.time.slice(5,16).replace('-','/')} 觀測</span>}
   </div>
   {hq&&<>
    {feed.notice}
@@ -206,9 +207,9 @@ export default function Home(){
    <div><button onClick={()=>refresh(true)}>重新查詢</button><a href={source} target="_blank" rel="noreferrer">氣象局網站 ↗</a></div>
   </>}
  </section>}
- {tab===6&&attempted&&!report&&<div className="notice"><TriangleAlert size={18}/>暫時無法確認天氣警告。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
- {(tab!==4||mapQuery==="rain")&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。氣象站記錄停留在 {report.time}，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
- {tab!==4&&ok&&attempted&&(!alertsOK||report.alerts.some(a=>!a.known))&&<div className="notice"><TriangleAlert size={18}/>部分或全部警告狀態未能確認，請<a href={source} target="_blank" rel="noreferrer">查閱氣象局</a></div>}
+ {tab===6&&attempted&&!report&&<div className="notice"><TriangleAlert size={18}/>暫時無法確認天氣警告。<a href={source} target="_blank" rel="noreferrer">查看氣象局公告</a></div>}
+ {(tab!==4||mapQuery==="rain")&&report&&!ok&&<div className="notice"><TriangleAlert size={18}/>未能取得最新觀測。氣象站記錄停留在 {report.time}，警告狀態未確認。<a href={source} target="_blank" rel="noreferrer">查看氣象局公告</a></div>}
+ {tab!==4&&ok&&attempted&&(!alertsOK||report.alerts.some(a=>!a.known))&&<div className="notice"><TriangleAlert size={18}/>警告資料未齊<a href={source} target="_blank" rel="noreferrer">查看氣象局公告</a></div>}
  {tab!==0&&tab!==3&&active.length>0&&<SignalNotice items={active}/>}
  {tab===0&&selected&&report&&<>
  <div className="homeAlert">
@@ -224,16 +225,16 @@ export default function Home(){
  <MiniRadar refreshKey={refreshKey}/></div>
  <div className="grid homeOutlook">{chart}<Week forecast={forecast} today={today}/></div>
  <Highlights report={report}/>
- {description&&<section className="panel summary"><h2><CloudSun/>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}
+ {description&&<section className="panel summary"><h2>今日天氣</h2><p>{report.descDate===today&&report.overview}{description.replace(/[\r\n]/g,'')}</p></section>}
  <details className="method"><summary>體感、酷熱指數和露點如何計算？</summary>體感採用陰涼處表觀溫度公式，按本站氣溫、濕度及風速估算，未計入日曬。酷熱指數採用美國國家氣象局公式，僅在適用的高溫條件下顯示。露點優先採用氣象局讀數，缺值時以 Magnus 公式估算。估算值僅供參考，天氣警告以氣象局為準。</details>
  </>}
  {tab===0&&!report&&attempted&&<><Week forecast={forecast} today={today}/><LifeShortcuts {...life}/></>}
  {tab===6&&<LifePage view={mapQuery} {...life}/>}
  {tab===1&&<Regional query={mapQuery} report={report} now={now} select={choose} initial={selected?.code??'TG'} refreshKey={refreshKey}/>}
- {tab===2&&<div className={mapQuery==="hours"?"forecastPage hoursFirst":"forecastPage"}><Week full forecast={forecast} today={today}/>{chart}</div>}
+ {tab===2&&<div className={mapQuery.split("&")[0]==="hours"?"forecastPage hoursFirst":"forecastPage"}><Week full forecast={forecast} today={today}/>{chart}</div>}
  {(tab===4||tab===5)&&<Analysis key={tab===5?'cyclone':mapQuery} view={tab===5?'cyclone':mapQuery} report={report} refreshKey={refreshKey} signal={tcStatus}/>}
  {tab===3&&report&&<Alerts report={report} ok={alertsOK}/>}
  </main>
- <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===6?<span>澳門時間 UTC+8　·　各項資料分別更新</span>:tab===4&&['','radarMap','forecast','satellite','lightning'].includes(mapQuery)?<span>圖源見各圖說明　·　每 2 分鐘檢查新圖　·　以原圖標示為準</span>:<span>澳門時間 UTC+8　·　每分鐘直接查詢氣象局</span>}</footer>
+ <footer className="wrap"><span>資料來源　<a href={source} target="_blank" rel="noreferrer">澳門地球物理氣象局（SMG）</a></span>{tab===6?<span>澳門時間 UTC+8　各項資料分別更新</span>:tab===4&&['','radarMap','forecast','satellite','lightning'].includes(mapQuery)?<span>圖源見各圖說明　每 2 分鐘檢查新圖　以原圖標示為準</span>:<span>澳門時間 UTC+8　每分鐘直接查詢氣象局</span>}</footer>
  {toast&&<div role="status" className="toast">{toast}</div>}</div>
 }
